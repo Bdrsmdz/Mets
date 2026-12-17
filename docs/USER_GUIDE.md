@@ -1,26 +1,36 @@
-# METS User Guide
+# METS 2.3 — короткий посібник користувача
 
-## Start
-1. Run `START_SIMULATOR.bat` for the source version or the portable launcher for the packaged version.
-2. Wait for the browser to open automatically.
-3. If it does not open, browse to the local HTTP address shown in the console.
+## Запуск і вибір лабораторії
 
-## Use The Simulator
-1. Select a lab from the main screen.
-2. Review gauges, controls, procedure, alarms, score, and instructor panel.
-3. Inject a scenario from the instructor panel.
-4. Acknowledge alarms, recover the system, verify stability, and complete the log/notification steps.
+1. Розпакуйте Windows-збірку та відкрийте `METS.exe` або запустіть `python run_simulator.py` із вихідного коду.
+2. Дочекайтеся відкриття браузера. Якщо потрібно відкрити тренажер вручну, використайте адресу з консолі.
+3. Натисніть **UA** у верхній панелі та виберіть картку лабораторії. Повернутися до каталогу можна кнопкою **Усі роботи**.
 
-## Guided And Exam Mode
-- Guided mode shows procedural wait hints and supports training-focused practice.
-- Exam mode suppresses hints and is used for formal practical assessment.
-- Theory and practical exams are launched from the instructor panel.
+## Робочий екран
 
-## Reports
-- The score panel shows live progress and final score.
-- Export the JSON report after scenario completion.
-- Use the replay timeline for debrief and instructor review.
+| Елемент | Для чого потрібен |
+| --- | --- |
+| **Керування** | Прилади, аварійні сигнали та команди для установки. Натисніть цифровий прилад, щоб відкрити графік. |
+| **Сценарії** | Вибір несправності, режиму з підказками чи без підказок, запуск іспиту та скидання лабораторії. |
+| **Процедура** | Поточний крок, виконані кроки та критерії перевірки стану. Повний список розгортається натисканням рядка процедури. |
+| **Результати** | Оцінка процедури, підсумок іспиту, перегляд перебігу сеансу та експорт CSV. |
+| Схема P&ID | Потоки та стани обладнання. Кнопка розгортання відкриває схему на весь екран. |
 
-## Troubleshooting
-- If controls stop responding, restart the simulator so `ws_port.js` and the local token are refreshed.
-- If launch fails because a previous copy is still running, use the provided launcher so it clears stale processes first.
+## Клавіші
+
+| Клавіша | Дія |
+| --- | --- |
+| 1–9, 0 | Відкрити лабораторії 01–09 або 10 з каталогу |
+| Пробіл | Підтвердити активну тривогу, якщо фокус поза кнопкою чи полем введення |
+| F | Розгорнути схему |
+| T | Відкрити графік першого доступного числового показника |
+| Esc | Закрити розгорнуту схему або повернутися до каталогу |
+| R | Запросити скидання лабораторії поза активним іспитом |
+
+## Звіт і відновлення зв’язку
+
+- Після завершення процедури у вкладці **Результати** можна зберегти HTML-звіт. Кнопка **Експорт даних CSV** зберігає журнал для подальшого аналізу.
+- Якщо зв’язок втрачено, залиште консоль симулятора відкритою і натисніть **Повторити**. Після обриву з’єднання іспит потрібно почати заново. Зберігайте результати до закриття або оновлення вкладки.
+- Якщо сервер зупинився, запустіть METS ще раз і відкрийте адресу з консолі. Щоб завершити роботу сервера штатно, натисніть Ctrl+C у консолі.
+
+[Методичні вказівки до лабораторних робіт](../manuals/STUDENT_MANUAL_UA.md)

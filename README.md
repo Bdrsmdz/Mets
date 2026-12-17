@@ -1,5 +1,7 @@
 # METS 2.3 — Marine Engineering Training Simulator
 
+[Документація українською](README_UA.md)
+
 METS is a local, bilingual simulator for practising the operation of shipboard auxiliary machinery and responding to faults. It includes 10 laboratory modules, 31 fault scenarios, a theory exam and five practical exams.
 
 ## Run from source
@@ -12,7 +14,7 @@ python run_simulator.py
 
 On Windows, you can also open `START_SIMULATOR.bat`. METS opens the browser after both local services have started. For a terminal-only launch, pass `--no-browser` and use the displayed URL. Press Ctrl+C to stop the server.
 
-Each tab runs a separate virtual engine room. Open a laboratory and use the Instructor panel to inject a fault for guided practice or start an exam. Keep the tab open during an exam. The application keeps scores for the current connection and supports export from the browser.
+Each tab runs a separate virtual engine room. Open a laboratory and use the **Scenarios** tab to inject a fault for guided practice or start an exam. Keep the tab open during an exam. The application keeps scores for the current connection and supports export from the browser.
 
 ## Laboratory modules
 
@@ -46,7 +48,8 @@ METS implements simplified machinery models. Its course topics are relevant to S
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Physics notes](docs/PHYSICS.md)
-- [Student manual in Ukrainian](manuals/STUDENT_MANUAL_UA.md)
-- [Student manual in English](manuals/STUDENT_MANUAL_EN.md)
+- [Laboratory handbook in Ukrainian](manuals/STUDENT_MANUAL_UA.md)
+- [Quick-start guide in Ukrainian](docs/USER_GUIDE.md)
+- [Student manual in English for v1.0](manuals/STUDENT_MANUAL_EN.md)
 - Instructor slide decks are in the original [v2.0 source archive](METS_v2.0_SOURCE.zip).
 - `PythonBridge/` contains the earlier prototype server. `run_simulator.py` starts the current runtime.
