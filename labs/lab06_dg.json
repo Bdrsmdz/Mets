@@ -9,9 +9,9 @@
       "label": "Frequency",
       "label_ua": "Частота",
       "unit": "Hz",
-      "min": 50,
-      "max": 65,
-      "warn_low": 57
+      "min": 0,
+      "max": 55,
+      "warn_low": 48
     },
     {
       "id": "voltage_v",

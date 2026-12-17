@@ -30,7 +30,7 @@ else:
 STATIC_DIR = _BASE / "web_ui"
 LABS_DIR = _BASE / "labs"
 EXAMS_DIR = _BASE / "exams"
-VERSION = "2.1"
+VERSION = "2.2"
 HOST = "127.0.0.1"
 # FIX WINDOWS: Force UTF-8 output so Unicode chars work on any Windows console
 import io as _io

@@ -254,6 +254,7 @@ function connect() {
     S.connected = false;
     if (S.examSession) {
       S.examSession = null;
+      renderExamFeedback();
       closeTheoryExamModal();
       showToast(isUA() ? "Зв’язок перервано. Спробу завершено." : "Connection lost. The attempt has ended.", "warn");
     }
@@ -376,35 +377,34 @@ function openTheoryExamModal() {
   closeTheoryExamModal();
   const exam = S.examSession;
   if (!exam || exam.kind !== "theory") return;
-  const modal = document.createElement("div");
+  const modal = document.createElement("dialog");
   modal.id = "theoryExamModal";
-  modal.style.cssText = "position:fixed;inset:0;background:rgba(10,18,28,.68);backdrop-filter:blur(4px);z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;";
+  modal.setAttribute("aria-labelledby", "theoryExamTitle");
+  modal.addEventListener("cancel", event => event.preventDefault());
   const title = isUA() ? (exam.title_ua || exam.title_en) : (exam.title_en || exam.title_ua);
   const cards = (exam.questions || []).map((q, idx) => `
-    <div style="border:1px solid rgba(69,109,145,.22);border-radius:10px;padding:14px 16px;margin-bottom:14px;background:rgba(251,253,255,.97);box-shadow:0 8px 20px rgba(17,38,58,.08)">
-      <div style="font-weight:700;margin-bottom:10px;color:#142838;line-height:1.45">${idx + 1}. ${escHtml(isUA() ? (q.text_ua || q.text_en) : (q.text_en || q.text_ua))}</div>
+    <fieldset class="theory-question">
+      <legend>${idx + 1}. ${escHtml(isUA() ? (q.text_ua || q.text_en) : (q.text_en || q.text_ua))}</legend>
       ${(q.choices || []).map(choice => `
-        <label style="display:block;margin:8px 0;color:#233b4d;cursor:pointer;line-height:1.4;font-weight:500">
-          <input type="radio" name="${escHtml(q.id)}" value="${escHtml(choice.id)}" style="margin-right:8px;accent-color:#1d6fd8">
-          ${escHtml(isUA() ? (choice.text_ua || choice.text_en) : (choice.text_en || choice.text_ua))}
+        <label>
+          <input type="radio" name="${escHtml(q.id)}" value="${escHtml(choice.id)}">
+          <span>${escHtml(isUA() ? (choice.text_ua || choice.text_en) : (choice.text_en || choice.text_ua))}</span>
         </label>`).join("")}
-    </div>`).join("");
+    </fieldset>`).join("");
   modal.innerHTML = `
-    <div style="width:min(960px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#f2f8fc,#dce8f1);border:1px solid rgba(83,125,160,.32);border-radius:16px;padding:22px 24px;box-shadow:0 18px 60px rgba(0,0,0,.28);color:#112433">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px">
-        <div>
-          <div style="font-size:1.2em;font-weight:700;color:#112433">${escHtml(title)}</div>
-          <div style="font-size:0.88em;color:#4d6476">${isUA() ? "Теоретичний іспит" : "Theory exam"} · ${exam.question_count} ${isUA() ? "питань" : "questions"}</div>
-        </div>
-        <strong class="exam-countdown"></strong>
+    <header class="theory-header">
+      <div>
+        <h2 id="theoryExamTitle" tabindex="-1" autofocus>${escHtml(title)}</h2>
+        <p>${exam.question_count} ${isUA() ? "питань" : "questions"}</p>
       </div>
-      <form id="theoryExamForm">${cards}</form>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px">
-        <div style="font-size:0.84em;color:#52697a">${isUA() ? "Відправте відповіді, коли завершите тест." : "Submit when you complete the test."}</div>
-        <button class="instr-btn" type="button" onclick="submitTheoryExam()">${isUA() ? "Завершити теорію" : "Submit Theory Exam"}</button>
-      </div>
-    </div>`;
+      <strong class="exam-countdown"></strong>
+    </header>
+    <form id="theoryExamForm">${cards}</form>
+    <footer class="theory-footer">
+      <button class="primary-button" type="button" onclick="submitTheoryExam()">${isUA() ? "Надіслати відповіді" : "Submit answers"}</button>
+    </footer>`;
   document.body.appendChild(modal);
+  modal.showModal();
   updateExamCountdown();
 }
 
@@ -421,6 +421,8 @@ function handleMessage(msg) {
         S.examResult = null;
         S._prevProcedureSteps = {};
         window._timelineAutoShown = false;
+        renderExamFeedback();
+        setWorkspacePanel("operate");
       } else {
         showToast(isUA() ? "Не вдалося запустити сценарій" : "Scenario could not start", "warn");
       }
@@ -520,6 +522,8 @@ function handleMessage(msg) {
       S.examResult = null;
       updateExamCountdown();
       renderInstructor();
+      renderExamFeedback();
+      setWorkspacePanel("operate");
       showToast(msg.ok === false
         ? (isUA() ? "⚠ Практичний іспит не вдалося запустити" : "⚠ Practical exam failed to start")
         : (isUA() ? "📝 Практичний іспит розпочато" : "📝 Practical exam started"), msg.ok === false ? "warn" : "info");
@@ -529,6 +533,8 @@ function handleMessage(msg) {
       S.examResult = msg.result || null;
       S.examSession = null;
       closeTheoryExamModal();
+      renderExamFeedback();
+      setWorkspacePanel("results");
       if (S.activeLab && S.moduleStates[S.activeLab]) renderScore(S.moduleStates[S.activeLab]);
       renderInstructor();
       if (S.examResult) {
@@ -617,17 +623,17 @@ function updateConnStatus() {
   const el = document.getElementById("connStatus");
   if (S.connected) {
     el.className = "conn-badge connected";
-    el.textContent = "● ONLINE";
+    el.textContent = isUA() ? "Підключено" : "Connected";
   } else {
     el.className = "conn-badge disconnected";
-    el.textContent = "● OFFLINE";
+    el.textContent = isUA() ? "Поза мережею" : "Offline";
   }
 }
 
 function updateAlarmBadge() {
   const active = S.alarms.filter(a => a.status === "ACTIVE" && a.module === S.activeLab);
   const el = document.getElementById("alarmCount");
-  el.textContent = `${active.length} ALARM${active.length !== 1 ? 'S' : ''}`;
+  el.textContent = isUA() ? `Тривоги · ${active.length}` : `${active.length} alarm${active.length === 1 ? "" : "s"}`;
   el.className = active.length > 0 ? "alarm-badge active" : "alarm-badge";
   _updateTabAlarmDots();
   // Update alarm panel title
@@ -647,48 +653,93 @@ function updateAlarmBadge() {
 
 // ─── LAB SELECTOR ──────────────────────────────────────────
 // UI-5: system type icons for lab cards — instantly communicates what each lab is about
-const _LAB_ICONS = {
-  oily_water_separator: "🛢",
-  boiler:               "♨",
-  fw_generator:         "💧",
-  refrigeration:        "❄",
-  hydrophore:           "🔵",
-  diesel_generator:     "⚡",
-  fuel_separator:       "⚙",
-  fuel_conditioning:    "🌡",
-  steering_gear:        "🚢",
-  cooling_system:       "🌊",
+const LAB_STYLES = {
+  oily_water_separator: ["≋", "teal"], boiler: ["♨", "amber"],
+  fw_generator: ["◇", "blue"], refrigeration: ["❄︎", "blue"],
+  hydrophore: ["◉", "teal"], diesel_generator: ["ϟ", "amber"],
+  fuel_separator: ["◎", "violet"], fuel_conditioning: ["≍", "amber"],
+  steering_gear: ["↔", "violet"], cooling_system: ["⌁", "teal"],
 };
+
+function localizedLabName(lab) {
+  const preferred = isUA() ? (lab.name_ua || lab.title_ua) : (lab.name_en || lab.title_en);
+  return (preferred || lab.name_en || lab.id).replace(/^(?:Lab|Лаб)\s+\d+\s*[-–—:]\s*/i, "");
+}
 
 function renderLabGrid() {
   const grid = document.getElementById("labGrid");
-  grid.innerHTML = "";
-  S.labs.forEach(lab => {
-    const card = document.createElement("div");
-    card.className = "lab-card";
+  if (!S.labs.length) {
+    grid.replaceChildren();
+    document.getElementById("labSummary").textContent = "";
+    return;
+  }
+  const lang = isUA() ? "uk" : "en";
+  const plurals = new Intl.PluralRules(lang);
+  const nouns = isUA() ? {one: "сценарій", few: "сценарії", many: "сценаріїв", other: "сценарію"} :
+    {one: "scenario", other: "scenarios"};
+  const countText = count => count + " " + nouns[plurals.select(count)];
+  const total = S.labs.reduce((sum, lab) => sum + (lab.scenarios?.length || 0), 0);
+  document.getElementById("labSummary").textContent = isUA() ?
+    `${S.labs.length} робіт · ${countText(total)}` : `${S.labs.length} labs · ${countText(total)}`;
+  grid.replaceChildren(...S.labs.map(lab => {
+    const card = document.createElement("button");
     const mid = lab.id || lab.module_id;
-    // UI-5: track mouse position for ripple effect origin
-    card.addEventListener("mousemove", e => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100) + "%");
-      card.style.setProperty("--my", ((e.clientY - r.top)  / r.height * 100) + "%");
-    });
-    card.onclick = () => selectLab(mid);
-    const scenarios = lab.scenarios || [];
-    const numSc = scenarios.length;
-    const diffs = scenarios.map(s => "★".repeat(s.difficulty || 1)).slice(0,3);
-    const icon = _LAB_ICONS[mid] || "⚙";
+    const [symbol, tone] = LAB_STYLES[mid] || ["◈", "blue"];
+    card.type = "button";
+    card.className = "lab-card";
+    card.dataset.lab = mid;
+    card.dataset.tone = tone;
     card.innerHTML = `
-      <div class="num">${lab.lab_no || ""}</div>
-      <h3>Lab ${lab.lab_no || ""} <span style="font-size:1.4em;margin-left:4px">${icon}</span></h3>
-      <div class="name">${lab.name_en || mid}</div>
-      <div class="name-ua">${lab.name_ua || ""}</div>
-      <div class="meta">
-        <span class="tag">${numSc} scenario${numSc!==1?"s":""}</span>
-        ${diffs.map(d=>`<span class="tag">${d}</span>`).join("")}
-      </div>`;
-    grid.appendChild(card);
+      <span class="lab-card-top" aria-hidden="true">
+        <span class="lab-symbol">${symbol}</span><span class="lab-card-arrow">↗</span>
+      </span>
+      <span class="name">${escHtml(localizedLabName(lab))}</span>
+      <span class="lab-meta"><span class="lab-index">${String(lab.lab_no).padStart(2, "0")}</span>
+        <span aria-hidden="true">·</span> ${countText(lab.scenarios?.length || 0)}</span>`;
+    card.addEventListener("click", () => selectLab(mid));
+    return card;
+  }));
+}
+
+function setWorkspacePanel(panel, reveal = false) {
+  for (const tab of document.querySelectorAll("#workspaceTabs [role=tab]")) {
+    const active = tab.dataset.panel === panel;
+    tab.setAttribute("aria-selected", active);
+    tab.tabIndex = active ? 0 : -1;
+    const content = document.getElementById(tab.getAttribute("aria-controls"));
+    content.hidden = !active;
+  }
+  if (reveal && matchMedia("(max-width: 860px)").matches) {
+    document.getElementById("simRight").scrollIntoView({block: "start"});
+  }
+}
+
+const workspaceTabs = [...document.querySelectorAll("#workspaceTabs [role=tab]")];
+workspaceTabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => setWorkspacePanel(tab.dataset.panel));
+  tab.addEventListener("keydown", event => {
+    const end = workspaceTabs.length - 1;
+    const index = {ArrowLeft: (i + end) % workspaceTabs.length,
+      ArrowRight: (i + 1) % workspaceTabs.length, Home: 0, End: end}[event.key];
+    if (index === undefined) return;
+    event.preventDefault();
+    const next = workspaceTabs[index];
+    setWorkspacePanel(next.dataset.panel);
+    next.focus();
   });
+});
+
+function showActiveAlarms() {
+  setWorkspacePanel("operate");
+  document.getElementById("alarmSection").scrollIntoView({block: "nearest"});
+}
+
+function refreshLabTitle() {
+  const lab = S.labs.find(item => (item.id || item.module_id) === S.activeLab);
+  document.getElementById("labName").textContent = lab ? localizedLabName(lab) :
+    (isUA() ? "Тренажер суднового механіка" : "Marine engineering training");
+  document.getElementById("schTitle").textContent = lab ? localizedLabName(lab) :
+    (isUA() ? "Схема системи" : "System schematic");
 }
 
 function selectLab(labId) {
@@ -708,16 +759,10 @@ function displayLab(labId) {
   const _sch = document.getElementById("schematic"); if(_sch) delete _sch.dataset.scadaInit;
   document.getElementById("simView").classList.remove("hidden");
   document.getElementById("simTabs").classList.add("active");
-  const lab = S.labs.find(l => (l.id||l.module_id) === labId);
-  const isUAlang = isUA();
-  const labDisplayName = isUAlang
-    ? (lab?.title_ua || lab?.name_ua || `Лаб ${lab?.lab_no||""}: ${lab?.name_en||labId}`)
-    : (lab ? `Lab ${lab.lab_no||""}: ${lab.name_en||labId}` : labId);
-  document.getElementById("labName").textContent = labDisplayName;
-  const schTitle = document.getElementById("schTitle");
-  if (schTitle && lab) schTitle.textContent = (isUAlang
-    ? (lab.title_ua || lab.name_ua || lab.name_en || "СИСТЕМА P&ID")
-    : (lab.name_en || "SYSTEM P&ID")).toUpperCase();
+  document.body.classList.add("in-lab");
+  setWorkspacePanel("operate");
+  refreshLabTitle();
+  renderExamFeedback();
   _updateTabActive(labId);
   renderControls();
   renderInstructor();
@@ -736,47 +781,11 @@ function goToLabSelector() {
   document.getElementById("simView").classList.add("hidden");
   document.getElementById("simTabs").classList.remove("active");
   document.getElementById("labSelector").classList.remove("hidden");
-  const _isUAback = isUA();
-  document.getElementById("labName").textContent = _isUAback
-    ? "Тренажер з суднової механіки"
-    : "Marine Engineering Training Simulator";
+  document.body.classList.remove("in-lab");
+  refreshLabTitle();
+
 }
 
-// ─── SPARKLINE HISTORY ─────────────────────────────────────
-// v8 FIX-UI-4: ring-buffer per gauge key for sparkline trend visuals
-const _sparkHistory = {};   // key → circular array of numbers
-const SPARK_LEN = 30;       // last 30 readings
-const SPARK_CRITICAL_KEYS = new Set([
-  "engine_temp_c", "rudder_angle_deg", "steam_pressure_bar",
-  "hydraulic_pressure_bar", "fuel_temp_c", "discharge_temp_c",
-  "cooling_flow_ls", "viscosity_cst", "vacuum_mbar",
-]);
-
-function _pushSpark(key, val) {
-  if (!_sparkHistory[key]) _sparkHistory[key] = [];
-  const arr = _sparkHistory[key];
-  arr.push(val);
-  if (arr.length > SPARK_LEN) arr.shift();
-}
-
-function _makeSparklineSVG(key, currentPct, statusColor) {
-  const arr = _sparkHistory[key] || [];
-  if (arr.length < 2) return "";
-  const W = 80, H = 22;
-  const mn = Math.min(...arr), mx = Math.max(...arr);
-  const range = mx - mn || 1;
-  const pts = arr.map((v, i) => {
-    const x = (i / (arr.length - 1)) * W;
-    const y = H - ((v - mn) / range) * (H - 2) - 1;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
-  return `<svg width="${W}" height="${H}" class="sparkline-svg">
-    <polyline points="${pts}" fill="none" stroke="${statusColor}" stroke-width="1.5" opacity="0.85"/>
-    <circle cx="${((arr.length-1)/(arr.length-1))*W}" cy="${H - ((arr[arr.length-1]-mn)/range)*(H-2)-1}" r="2.5" fill="${statusColor}"/>
-  </svg>`;
-}
-
-// ─── GAUGE RENDERING ───────────────────────────────────────
 function getGaugeConfig() {
   // Lab definition takes priority over hardcoded MODULE_CONFIG
   const def = S.labDefs[S.activeLab];
@@ -804,215 +813,95 @@ function getGaugeConfig() {
   return MODULE_CONFIG[S.activeLab];
 }
 
-// ── Analog SVG Dial Gauge Builder ──
-function _buildAnalogDial(val, min, max, unit, label, status, warnAt, alarmAt, invertWarn, warnAtLow, alarmAtLow) {
-  const W = 150, H = 110;
-  const cx = W/2, cy = 56, r = 40;
-  const startA = -225, endA = 45, sweep = 270;
-  const pct = Math.max(0, Math.min(1, (val - min) / ((max - min) || 1)));
-  const needleA = startA + pct * sweep;
-  const needleRad = needleA * Math.PI / 180;
-  const needleLen = r * 0.75;
-  const nx = cx + needleLen * Math.cos(needleRad);
-  const ny = cy + needleLen * Math.sin(needleRad);
-  const tx = cx - 6 * Math.cos(needleRad);
-  const ty = cy - 6 * Math.sin(needleRad);
-
-  const needleCol = status === "alarm" ? "#ef4444" : status === "warn" ? "#f59e0b" : "#e0e8e8";
-  const faceGrad = status === "alarm" ? "#2a1515" : status === "warn" ? "#2a2215" : "#1a2428";
-  const arcR = r * 0.82;
-  const arcW = 3;
-
-  function arcPath(sp, ep) {
-    const a1 = (startA + sp * sweep) * Math.PI / 180;
-    const a2 = (startA + ep * sweep) * Math.PI / 180;
-    const x1 = cx + arcR*Math.cos(a1), y1 = cy + arcR*Math.sin(a1);
-    const x2 = cx + arcR*Math.cos(a2), y2 = cy + arcR*Math.sin(a2);
-    const large = (ep-sp)*sweep > 180 ? 1 : 0;
-    return `<path d="M${x1},${y1} A${arcR},${arcR} 0 ${large},1 ${x2},${y2}" fill="none" stroke-linecap="round" opacity=".7"/>`;
-  }
-
-  let zones = "";
-  if (warnAt !== undefined && warnAt !== null) {
-    const wP = Math.min((warnAt-min)/((max-min)||1), 1);
-    const cP = (alarmAt!=null) ? Math.min((alarmAt-min)/((max-min)||1), 1) : 1;
-    zones += arcPath(0, wP).replace('/>', ` stroke="#22c55e" stroke-width="${arcW}"/>`);
-    zones += arcPath(wP, cP).replace('/>', ` stroke="#f59e0b" stroke-width="${arcW}"/>`);
-    if (alarmAt!=null && cP<1) zones += arcPath(cP, 1).replace('/>', ` stroke="#ef4444" stroke-width="${arcW}"/>`);
-  } else if (invertWarn && warnAtLow !== undefined) {
-    const lwP = Math.min((warnAtLow-min)/((max-min)||1), 1);
-    const laP = (alarmAtLow!=null) ? Math.max((alarmAtLow-min)/((max-min)||1), 0) : 0;
-    if (alarmAtLow!=null) zones += arcPath(0, laP).replace('/>', ` stroke="#ef4444" stroke-width="${arcW}"/>`);
-    zones += arcPath(laP, lwP).replace('/>', ` stroke="#f59e0b" stroke-width="${arcW}"/>`);
-    zones += arcPath(lwP, 1).replace('/>', ` stroke="#22c55e" stroke-width="${arcW}"/>`);
-  } else {
-    zones += arcPath(0, 1).replace('/>', ` stroke="#06b6d4" stroke-width="2"/>`);
-  }
-
-  // Tick marks — only 5 major ticks with small font labels
-  let ticks = "";
-  for (let i = 0; i <= 8; i++) {
-    const tp = i / 8;
-    const ta = (startA + tp * sweep) * Math.PI / 180;
-    const isMajor = (i % 2 === 0);
-    const outerR = r - 1, innerR = isMajor ? r - 7 : r - 5;
-    const ox = cx + outerR*Math.cos(ta), oy = cy + outerR*Math.sin(ta);
-    const ix = cx + innerR*Math.cos(ta), iy = cy + innerR*Math.sin(ta);
-    ticks += `<line x1="${ox}" y1="${oy}" x2="${ix}" y2="${iy}" stroke="${isMajor?'#8a9a9e':'#4a5a5e'}" stroke-width="${isMajor?1.2:.6}"/>`;
-  }
-  // Only min/max/mid labels
-  const fmtTick = v => Math.abs(v)>=100 ? Math.round(v) : (Number.isInteger(v)?v:v.toFixed(1));
-  const midVal = min + (max-min)/2;
-  [[0, min], [0.5, midVal], [1, max]].forEach(([tp, tv]) => {
-    const ta = (startA + tp * sweep) * Math.PI / 180;
-    const lx = cx + (r-13)*Math.cos(ta), ly = cy + (r-13)*Math.sin(ta);
-    ticks += `<text x="${lx}" y="${ly+1}" text-anchor="middle" dominant-baseline="middle" fill="#6a7a7e" font-size="6" font-family="'Share Tech Mono',monospace">${fmtTick(tv)}</text>`;
-  });
-
-  const dispVal = (typeof val === "number" && isFinite(val))
-    ? (Math.abs(val) >= 100 ? Math.round(val) : val.toFixed(1)) : "—";
-
-  // Use unique gradient IDs per label to avoid conflicts
-  const gid = 'gd_' + label.replace(/[^a-zA-Z0-9]/g,'_') + '_' + Math.random().toString(36).substr(2,4);
-
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto">
-    <defs>
-      <radialGradient id="${gid}" cx="40%" cy="35%">
-        <stop offset="0%" stop-color="#2a3a40"/><stop offset="100%" stop-color="${faceGrad}"/>
-      </radialGradient>
-    </defs>
-    <!-- Label at top -->
-    <text x="${cx}" y="10" text-anchor="middle" fill="#b0c0c4" font-size="9" font-weight="600"
-      font-family="'Rajdhani',sans-serif" letter-spacing=".5">${label}</text>
-    <!-- Bezel -->
-    <circle cx="${cx}" cy="${cy}" r="${r+4}" fill="#4a5a5e"/>
-    <circle cx="${cx}" cy="${cy}" r="${r+2.5}" fill="#7a8a8e" stroke="#a0b4b8" stroke-width=".5"/>
-    <circle cx="${cx}" cy="${cy}" r="${r+1}" fill="#2a3438"/>
-    <!-- Face -->
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${gid})"/>
-    ${zones}
-    ${ticks}
-    <!-- Needle -->
-    <line x1="${tx}" y1="${ty}" x2="${nx}" y2="${ny}" stroke="${needleCol}" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="3" fill="#6a7a7e" stroke="#a0b4b8" stroke-width=".5"/>
-    <circle cx="${cx}" cy="${cy}" r="1.5" fill="#c0d0d4"/>
-    <!-- Digital readout -->
-    <rect x="${cx-22}" y="${cy+r+4}" width="44" height="13" rx="1.5" fill="#0a1a0a" stroke="#2a3a2a" stroke-width=".7"/>
-    <text x="${cx}" y="${cy+r+14}" text-anchor="middle" fill="${needleCol}" font-size="9" font-weight="700"
-      font-family="'Orbitron','Share Tech Mono',monospace">${dispVal}</text>
-    <!-- Unit -->
-    <text x="${cx}" y="${H-2}" text-anchor="middle" fill="#6a7a7e" font-size="7"
-      font-family="'Share Tech Mono',monospace">${unit}</text>
-  </svg>`;
-}
-
 function renderGauges(state) {
   const container = document.getElementById("gauges");
-  const config = getGaugeConfig();
-  if (!config) {
-    container.innerHTML = "";
-    Object.entries(state).forEach(([k, v]) => {
-      if (typeof v === "number" && !k.startsWith("_")) {
-        const dial = _buildAnalogDial(v, 0, 100, "", k.replace(/_/g," "), "", undefined, undefined, false);
-        container.innerHTML += `<div class="gauge-box">${dial}</div>`;
+  const config = getGaugeConfig() || {gauges: []};
+  const items = [...config.gauges, ...(config.indicators || [])].filter(gauge => state[gauge.key] != null);
+  const signature = JSON.stringify([S.activeLab, isUA(), items.map(gauge => gauge.key)]);
+  if (container.dataset.signature !== signature) {
+    container.dataset.signature = signature;
+    container.replaceChildren(...items.map(gauge => {
+      const card = document.createElement(gauge.bool ? "div" : "button");
+      card.className = "gauge-box";
+      card.innerHTML = `<div class="gauge-label">${escHtml(gauge.label || gauge.key)}</div>
+        <div class="gauge-reading"><span class="gauge-value"></span><span class="gauge-unit">${escHtml(gauge.unit || "")}</span></div>
+        ${gauge.bool ? "" : '<div class="gauge-bar" aria-hidden="true"><div class="gauge-bar-fill"></div></div>'}`;
+      if (!gauge.bool) {
+        card.type = "button";
+        card.dataset.trend = gauge.key;
+        card.title = isUA() ? "Відкрити графік" : "Open trend";
+        card.addEventListener("click", () => TrendRecorder.openModal(gauge.key, gauge.label || gauge.key, gauge.unit || ""));
       }
-    });
-    return;
+      return card;
+    }));
   }
-
-  container.innerHTML = "";
-  // Numeric gauges → analog dials
-  (config.gauges || []).forEach(g => {
-    let val = state[g.key];
-    if (val === undefined || val === null) return;
-    if (g.bool) val = val ? 1 : 0;
-
-    const max = g.max || 100;
-    const min = g.min || 0;
-
-    const safeRaw = (typeof val === "number" && isFinite(val))
-      ? Math.max(min, Math.min(max, val))
-      : min;
-    const pct = Math.max(0, Math.min(100, ((safeRaw - min) / ((max-min)||1)) * 100));
-
-    let status = "";
-    if (g.invertWarn) {
-      if (g.alarmAtLow !== undefined && val <= g.alarmAtLow) status = "alarm";
-      else if (g.warnAtLow !== undefined && val <= g.warnAtLow) status = "warn";
+  items.forEach((gauge, i) => {
+    const card = container.children[i];
+    const reading = card.querySelector(".gauge-value");
+    const value = state[gauge.key];
+    if (gauge.bool) {
+      const on = gauge.isString ? value === gauge.activeVal : Boolean(value);
+      const invertedFault = gauge.isFault && /(?:_ok|_functioning)$/.test(gauge.key);
+      const fault = gauge.isFault && (invertedFault ? !on : on);
+      card.classList.toggle("alarm", Boolean(fault));
+      reading.className = `gauge-value gauge-state${fault ? " alarm" : on ? " good" : ""}`;
+      reading.textContent = fault ? (isUA() ? "Несправність" : "Fault") :
+        on ? (isUA() ? "Активний" : "Active") : (isUA() ? "Вимкнено" : "Off");
+      return;
     }
-    if (g.warnAt !== undefined && g.warnAt !== null && val >= g.warnAt) status = "warn";
-    if (g.alarmAt !== undefined && g.alarmAt !== null && val >= g.alarmAt) status = "alarm";
-
-    const barColor = status === "alarm" ? "var(--danger)"
-                   : status === "warn"  ? "var(--warn)" : "var(--accent)";
-
-    _pushSpark(g.key, safeRaw);
-    const showSpark = SPARK_CRITICAL_KEYS.has(g.key);
-    const sparkHTML = showSpark ? _makeSparklineSVG(g.key, pct, barColor) : "";
-
-    // Boolean gauges get LED-style display, numeric get analog dials
-    if (g.bool) {
-      const boolOn = !!val;
-      container.innerHTML += `
-        <div class="gauge-box ${status}">
-          <div class="gauge-led ${boolOn ? 'on' : 'off'}">
-            <span class="dot"></span> ${boolOn ? 'ON' : 'OFF'}
-          </div>
-          <div class="gauge-label">${g.label}</div>
-        </div>`;
-    } else {
-      const dial = _buildAnalogDial(safeRaw, min, max, g.unit || "", g.label || g.key,
-        status, g.warnAt, g.alarmAt, g.invertWarn, g.warnAtLow, g.alarmAtLow);
-      container.innerHTML += `
-        <div class="gauge-box ${status}" data-trend="${g.key}" onclick="TrendRecorder.openModal('${g.key}','${(g.label||g.key).replace(/'/g,"\\'")}','${g.unit||""}')" title="Click for trend">
-          ${dial}
-          ${sparkHTML ? `<div class="gauge-sparkline">${sparkHTML}</div>` : ""}
-        </div>`;
-    }
-  });
-
-  // Status indicators (boolean/string) — from lab definition status_indicators
-  (config.indicators || []).forEach(ind => {
-    const v = state[ind.key];
-    if (v === undefined) return;
-    const on = ind.isString ? (v === ind.activeVal) : !!v;
-    const invertedFault = ind.isFault && (ind.key.endsWith('_ok') || ind.key.endsWith('_functioning'));
-    let color, symbol, labelText;
-    if (invertedFault) {
-      color = on ? "var(--success)" : "var(--danger)";
-      symbol = "●";
-      labelText = on ? "OK" : "FAULT";
-    } else if (ind.isFault) {
-      color = on ? "var(--danger)" : "var(--muted)";
-      symbol = on ? "●" : "○";
-      labelText = on ? "FAULT" : "OFF";
-    } else {
-      color = on ? "var(--success)" : "var(--muted)";
-      symbol = on ? "●" : "○";
-      labelText = on ? "ON" : "OFF";
-    }
-    const alarmCls = (ind.isFault && on && !invertedFault) ? "alarm" : "";
-    // LED-style indicator with physical look
-    const ledColor = (ind.isFault && on && !invertedFault) ? "#ff2020"
-                   : (invertedFault && !on) ? "#ff2020"
-                   : on ? "#39ff14" : "#1a2a1a";
-    const glowStyle = (ledColor === "#39ff14" || ledColor === "#ff2020")
-      ? `box-shadow:0 0 8px ${ledColor};` : "";
-    container.innerHTML += `
-      <div class="gauge-box ${alarmCls}">
-        <div style="display:flex;align-items:center;gap:8px;padding:4px 0">
-          <span style="width:16px;height:16px;border-radius:50%;background:${ledColor};
-            border:2px solid #4a5a5e;display:inline-block;flex-shrink:0;${glowStyle}"></span>
-          <span style="font-family:var(--font-mono);font-size:1.1em;font-weight:700;
-            color:${color};letter-spacing:.05em">${labelText}</span>
-        </div>
-        <div class="gauge-label">${ind.label}</div>
-        <div class="gauge-unit"></div>
-      </div>`;
+    const invertFallback = gauge.invertWarn && gauge.warnAtLow == null && gauge.alarmAtLow == null;
+    const lower = invertFallback ? gauge.warnAt : gauge.warnAtLow;
+    const lowerCritical = invertFallback ? gauge.alarmAt : gauge.alarmAtLow;
+    const upper = invertFallback ? null : gauge.warnAt;
+    const upperCritical = invertFallback ? null : gauge.alarmAt;
+    const alarm = (lowerCritical != null && value <= lowerCritical) || (upperCritical != null && value >= upperCritical);
+    const warning = !alarm && ((lower != null && value <= lower) || (upper != null && value >= upper));
+    const status = alarm ? "alarm" : warning ? "warn" : "";
+    card.className = `gauge-box ${status}`;
+    reading.className = `gauge-value ${status}`;
+    reading.textContent = Number.isFinite(value) ? (Math.abs(value) >= 100 ? Math.round(value) : value.toFixed(1)) : "—";
+    const min = gauge.min ?? 0;
+    const max = gauge.max ?? 100;
+    const percent = Number.isFinite(value) ? Math.min(100, Math.max(0, (value - min) / (max - min || 1) * 100)) : 0;
+    const bar = card.querySelector(".gauge-bar-fill");
+    bar.style.width = percent + "%";
+    bar.style.background = alarm ? "var(--danger)" : warning ? "var(--warn)" : "var(--accent)";
   });
 }
 
 // ─── CONTROLS RENDERING ────────────────────────────────────
+const CONTROL_LABELS_UA = {
+  start_separator: "Пуск сепаратора", stop_separator: "Зупинити сепаратор",
+  switch_recirculate: "Рециркуляція", switch_overboard: "Скидання за борт",
+  restore_heater: "Відновити підігрів", clean_separator: "Очистити сепаратор",
+  start_boiler: "Пуск котла", stop_boiler: "Зупинити котел", secure_fuel: "Перекрити паливо",
+  purge_furnace: "Продути топку", relight_burner: "Запалити пальник",
+  start_standby_pump: "Пуск резервного насоса", increase_firing: "Підвищити потужність пальника",
+  stop_production: "Зупинити виробництво води", restore_ejector: "Відновити роботу ежектора",
+  check_tubes: "Перевірити трубки", increase_jw_temp: "Підвищити температуру води",
+  start_compressor: "Пуск компресора", stop_compressor: "Зупинити компресор",
+  increase_cooling: "Збільшити подачу забортної води", check_condenser: "Перевірити конденсатор",
+  isolate_leak: "Локалізувати витік", recharge_air: "Поповнити запас повітря",
+  reduce_demand: "Знизити споживання", sync_dg2: "Синхронізувати ДГ2",
+  transfer_load: "Перерозподілити навантаження", switch_standby: "Увімкнути резервний агрегат",
+  restore_heating: "Відновити підігрів", discharge_sludge: "Вивантажити шлам",
+  switch_manual: "Перейти в ручний режим", inform_bridge: "Повідомити місток",
+  bypass_viscometer: "Обійти віскозиметр", clean_hx: "Очистити теплообмінник",
+  reset_pump_trip: "Скинути захист насоса",
+};
+
+function controlLabelUA(control) {
+  const [number] = control.args || [];
+  if (control.action === "start_pump") return number ? `Пуск насоса ${number}` : "Пуск резервного насоса";
+  if (control.action === "stop_pump") return `Зупинити насос ${number}`;
+  if (control.action === "start_dg") return `Пуск ДГ${number}`;
+  if (control.action === "stop_dg") return `Зупинити ДГ${number}`;
+  if (control.action === "close_breaker") return `Замкнути CB${number}`;
+  if (control.action === "open_breaker") return `Розімкнути CB${number}`;
+  if (control.action === "set_rudder_order") return number === 0 ? "Кермо прямо" : `Кермо ${Math.abs(number)}° ${number > 0 ? "праворуч" : "ліворуч"}`;
+  return CONTROL_LABELS_UA[control.action];
+}
+
 let controlState = "";
 
 function refreshControls() {
@@ -1045,10 +934,9 @@ function renderControls() {
 
   // Common controls — bilingual
   const commonCtrls = def?.common_controls || [
-    {action:"acknowledge_alarm", label:"🔔 ACK Alarm",      label_ua:"🔔 Підтвердити аварію"},
-    {action:"identify_fault",    label:"🔍 Identify Fault", label_ua:"🔍 Визначити несправність"},
-    {action:"log_fault_entry",   label:"📝 Log Fault",      label_ua:"📝 Занести до журналу"},
-    {action:"notify_bridge",     label:"📡 Notify Bridge",  label_ua:"📡 Повідомити місток"},
+    {action:"identify_fault", label:"Identify fault", label_ua:"Виявити несправність"},
+    {action:"log_fault_entry", label:"Log fault", label_ua:"Записати до журналу"},
+    {action:"notify_bridge", label:"Notify bridge", label_ua:"Повідомити місток"},
   ];
   const controls = def?.controls || config?.controls || [];
   for (const c of [...commonCtrls, ...controls]) {
@@ -1064,7 +952,7 @@ function renderControls() {
     button.disabled = Boolean(isLocked(c.action) || beforeSync);
     const label = document.createElement("span");
     label.className = "label";
-    label.textContent = (isUA() && c.label_ua) || c.label_en || c.label || c.action;
+    label.textContent = (isUA() && (c.label_ua || controlLabelUA(c))) || c.label_en || c.label || c.action;
     button.append(label);
     if (c.type) {
       button.dataset.type = c.type;
@@ -1093,11 +981,14 @@ const _procedureAccordion = {
     const body    = document.getElementById("procAccordionBody");
     const wrapper = body ? body.closest(".proc-accordion") : null;
     if (body)    body.classList.toggle("proc-accordion-open", this.expanded);
-    if (wrapper) wrapper.classList.toggle("is-open", this.expanded);
+    if (wrapper) {
+      wrapper.classList.toggle("is-open", this.expanded);
+      wrapper.querySelector(".proc-accordion-header").setAttribute("aria-expanded", this.expanded);
+    }
   },
   scenarioChanged(sid) {
     if (sid !== this.lastScenarioId) {
-      this.expanded = true;  // auto-expand when scenario changes
+      this.expanded = false;
       this.lastScenarioId = sid;
     }
   },
@@ -1116,12 +1007,6 @@ function showToast(msg, type="info") {
   })();
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
-  Object.assign(toast.style, {
-    padding:"10px 16px", borderRadius:"6px", fontSize:"0.85em",
-    background: type==="alarm"?"var(--danger)":type==="warn"?"var(--warn)":type==="auto"?"#1a3a5a":"var(--accent)",
-    color:"#fff", opacity:"0", transition:"opacity 0.3s", maxWidth:"320px",
-    boxShadow:"0 2px 8px rgba(0,0,0,0.4)"
-  });
   toast.textContent = msg;
   container.appendChild(toast);
   setTimeout(() => toast.style.opacity = "1", 10);
@@ -1181,30 +1066,15 @@ function renderProcedure(state) {
   const container = document.getElementById("procedure");
   const proc = state.procedure;
   const training = state.training || {};
-  if (!proc || !proc.steps) {
-    container.innerHTML = `
-      <div style="color:var(--muted);font-size:0.9em;padding:20px;text-align:center;line-height:1.8">
-        <div style="font-size:1.5em;margin-bottom:8px">⚡</div>
-        <div style="color:var(--text)">${isUA() ? "Оберіть сценарій несправності" : "Select a fault scenario"}</div>
-        <div style="font-size:0.85em;margin-top:4px">${isUA() ? "Натисніть несправність в панелі ІНСТРУКТОР →" : "Click a fault in the INSTRUCTOR panel →"}</div>
-      </div>`;
+  if (!proc?.steps || !(proc.scenario_id || state.scenario_id || proc.alarm_acknowledged)) {
+    container.innerHTML = `<div class="empty-panel">
+      <span>${isUA() ? "Процедура з’явиться після запуску сценарію." : "Start a scenario to see the procedure."}</span>
+      <button type="button" class="text-action" onclick="setWorkspacePanel('scenario', true)">${isUA() ? "Обрати сценарій" : "Choose a scenario"} →</button>
+    </div>`;
     return;
   }
 
-  // isUA() — top-level safe guard
-
-  // Show placeholder only if no scenario has been injected yet
-  const scenarioActive = proc.scenario_id || state.scenario_id;
-  if (!scenarioActive && !proc.alarm_acknowledged) {
-    container.innerHTML = `
-      <div style="color:var(--muted);font-size:0.9em;padding:20px;text-align:center;line-height:1.8">
-        <div style="font-size:1.5em;margin-bottom:8px">⚡</div>
-        <div style="color:var(--text)">${isUA() ? "Несправність ще не введена" : "No fault injected yet"}</div>
-        <div style="font-size:0.85em;margin-top:4px">${isUA() ? "Використайте панель <strong>ІНСТРУКТОР</strong> →" : "Use <strong>INSTRUCTOR</strong> panel to inject a fault →"}</div>
-      </div>`;
-    return;
-  }
-
+  const focused = document.activeElement?.matches(".proc-accordion-header");
   const doneCount  = proc.steps.filter(s => s.done).length;
   const total      = proc.steps.length;
   const progressPct = proc.progress_pct || 0;
@@ -1247,16 +1117,16 @@ function renderProcedure(state) {
 
   container.innerHTML = `
     <div class="proc-accordion${_procedureAccordion.expanded ? ' is-open' : ''}">
-      <div class="proc-accordion-header" onclick="window._procedureAccordion.toggle()">
-        <div class="proc-accordion-summary">
-          <div class="proc-progress-bar-mini">
-            <div class="proc-progress-fill-mini" style="width:${progressPct}%"></div>
-          </div>
+      <button type="button" class="proc-accordion-header" aria-expanded="${_procedureAccordion.expanded}" aria-controls="procAccordionBody" onclick="window._procedureAccordion.toggle()">
+        <span class="proc-accordion-summary">
+          <span class="proc-progress-bar-mini">
+            <span class="proc-progress-fill-mini" style="display:block;width:${progressPct}%"></span>
+          </span>
           <span class="proc-fraction">${doneCount}/${total}</span>
           ${activeLabel}
-        </div>
+        </span>
         <span id="procChevron" class="proc-chevron">${_procedureAccordion.expanded ? "▲" : "▼"}</span>
-      </div>
+      </button>
         ${scenarioName ? `<div class="proc-scenario-label">${scenarioName}</div>` : ""}
         ${metaParts.length ? `<div class="proc-scenario-label">${metaParts.join(" • ")}</div>` : ""}
         <div id="procAccordionBody" class="proc-accordion-body${_procedureAccordion.expanded ? ' proc-accordion-open' : ''}">
@@ -1274,6 +1144,7 @@ function renderProcedure(state) {
         }).join("")}
       </div>
     </div>`;
+  if (focused) container.querySelector(".proc-accordion-header").focus({preventScroll: true});
 }
 
 // ─── ALARM RENDERING ───────────────────────────────────────
@@ -1365,71 +1236,54 @@ function renderScore(state) {
 // ─── INSTRUCTOR PANEL ──────────────────────────────────────
 function renderInstructor() {
   const container = document.getElementById("instructorPanel");
-  const def = S.labDefs[S.activeLab];
-  const stars = {1:"★", 2:"★★", 3:"★★★"};
-  const guidedActive = S.sessionMode !== "exam"
-    ? ' style="border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset"'
-    : "";
-  const examActive = S.sessionMode === "exam"
-    ? ' style="border-color:var(--danger);box-shadow:0 0 0 1px var(--danger) inset"'
-    : "";
-
-  // isUA() — top-level safe guard
-  // Get scenarios from lab definition (preferred), or fall back to hardcoded
-  // FIX-DG: use fallback when scenarios array is missing OR empty ([] is truthy, so || alone fails)
-  const rawScenarios = def?.scenarios;
-  const scenarios = (rawScenarios && rawScenarios.length > 0)
-    ? rawScenarios.map(sc => ({
-        id: sc.id,
-        name: `${stars[sc.difficulty] || ""} ${(isUA() && sc.name_ua) ? sc.name_ua : (sc.name_en || sc.name || sc.id)}`,
-        description: sc.description
-      }))
-    : getKnownScenarios(S.activeLab);
-  const theoryExams = S.examCatalog?.theory || [];
-  const practicalExams = (S.examCatalog?.practical || []).filter(ex => ex.module_id === S.activeLab);
-  const activeExam = S.examSession;
-  const lastResult = S.examResult;
-  let html = `<div class="instr-section">
-    <div class="instr-label">${isUA() ? "Іспити" : "Exams"}</div>
-    ${theoryExams.map(ex => `<button class="instr-btn" onclick="startTheoryExam('${escHtml(ex.id)}')"${activeExam ? " disabled" : ""}>🎓 ${(isUA() ? (ex.title_ua || ex.title_en) : (ex.title_en || ex.title_ua))}</button>`).join("")}
-    ${practicalExams.map(ex => `<button class="instr-btn" onclick="startPracticalExam('${escHtml(ex.id)}')"${activeExam ? " disabled" : ""}>🧪 ${(isUA() ? (ex.title_ua || ex.title_en) : (ex.title_en || ex.title_ua))}</button>`).join("")}
-    ${activeExam && activeExam.kind === "practical" && activeExam.module_id === S.activeLab ? `
-      <div style="margin-top:10px;padding:10px;border:1px solid rgba(70,140,200,.25);border-radius:8px;background:rgba(8,18,28,.75);font-size:0.82em;color:var(--text)">
-        <div style="font-weight:700;margin-bottom:4px">${isUA() ? "Активний практичний іспит" : "Active practical exam"}</div>
-        <div style="color:var(--muted)">${escHtml(isUA() ? (activeExam.title_ua || activeExam.title_en) : (activeExam.title_en || activeExam.title_ua))}</div>
-        <div style="margin-top:4px;color:var(--muted)">${isUA() ? "Залишилось" : "Remaining"}: <span class="exam-countdown"></span></div>
-        <button class="instr-btn reset" style="margin-top:8px" onclick="submitPracticalExam()">✔ ${isUA() ? "Завершити практику" : "Finish Practical Exam"}</button>
-      </div>` : ""}
-    ${lastResult ? `
-      <div style="margin-top:10px;padding:10px;border:1px solid rgba(120,160,200,.22);border-radius:8px;background:rgba(8,18,28,.6);font-size:0.82em;color:var(--text)">
-        <div style="font-weight:700;margin-bottom:4px">${isUA() ? "Останній результат" : "Last result"}</div>
-        <div>${escHtml(isUA() ? (lastResult.title_ua || lastResult.title_en || lastResult.exam_id || "") : (lastResult.title_en || lastResult.title_ua || lastResult.exam_id || ""))}</div>
-        <div style="margin-top:4px;color:${lastResult.result === "PASS" ? "var(--success)" : "var(--danger)"}">${escHtml(lastResult.result || "")} · ${Number(lastResult.score || 0).toFixed(1)}%</div>
-      </div>` : ""}
-  </div><div class="instr-section">
-    <div class="instr-label">${isUA() ? "Режим" : "Mode"}</div>
-    <button class="instr-btn"${guidedActive} onclick="setTrainingMode('guided')"${activeExam ? " disabled" : ""}>💡 ${isUA() ? "Керований" : "Guided"}</button>
-    <button class="instr-btn"${examActive} onclick="setTrainingMode('exam')"${activeExam ? " disabled" : ""}>📝 ${isUA() ? "Іспит" : "Exam"}</button>
-  </div><div class="instr-section">
-    <div class="instr-label">${isUA() ? "Введення несправностей" : "Fault Injection / Введення несправностей"}</div>`;
-  scenarios.forEach(sc => {
-    html += `<button class="instr-btn" data-scenid="${escHtml(sc.id)}"${activeExam ? " disabled" : ""}
-      title="${sc.description || ''}">⚡ ${sc.name}</button>`;
-  });
-  html += `</div><div class="instr-section">
-    <div class="instr-label">${isUA() ? "Система" : "System"}</div>
-    <button class="instr-btn reset" onclick="resetLab()"${activeExam ? " disabled" : ""}>🔄 ${isUA() ? "Скинути лабораторну" : "Reset Lab / Скинути"}</button>
-  </div>`;
-  container.innerHTML = html;
-  updateExamCountdown();
-  // FIX #42: Attach handlers via JS (not inline onclick) to prevent XSS via scenario IDs
-  container.querySelectorAll('.instr-btn[data-scenid]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      sendCmd(S.activeLab, 'inject_fault', [btn.dataset.scenid]);
-    });
+  const raw = S.labDefs[S.activeLab]?.scenarios;
+  const scenarios = raw?.length ? raw : getKnownScenarios(S.activeLab);
+  const ua = isUA();
+  const disabled = S.examSession ? " disabled" : "";
+  const title = item => ua ? (item.title_ua || item.title_en) : (item.title_en || item.title_ua);
+  const modes = [["guided", ua ? "З підказками" : "Guided"], ["exam", ua ? "Без підказок" : "Exam mode"]];
+  container.innerHTML = `
+    <section class="instr-section">
+      <h2 class="instr-label">${ua ? "Несправності" : "Fault scenarios"}</h2>
+      ${scenarios.map(sc => `<button type="button" class="instr-btn" data-scenid="${escHtml(sc.id)}"${disabled}
+        title="${escHtml(sc.description_en || sc.description || "")}">${escHtml((ua && sc.name_ua ? sc.name_ua : sc.name_en || sc.name || sc.id).replace(/\s*[★⭐]+\s*$/u, ""))}</button>`).join("")}
+    </section>
+    <section class="instr-section">
+      <h2 class="instr-label">${ua ? "Режим тренування" : "Training mode"}</h2>
+      ${modes.map(([mode, label]) => `<button type="button" class="instr-btn" aria-pressed="${S.sessionMode === mode}"
+        onclick="setTrainingMode('${mode}')"${disabled}>${label}</button>`).join("")}
+    </section>
+    <section class="instr-section">
+      <h2 class="instr-label">${ua ? "Іспити" : "Exams"}</h2>
+      ${S.examCatalog.theory.map(ex => `<button type="button" class="instr-btn" onclick="startTheoryExam('${escHtml(ex.id)}')"${disabled}>${escHtml(title(ex))}</button>`).join("")}
+      ${S.examCatalog.practical.filter(ex => ex.module_id === S.activeLab).map(ex => `<button type="button" class="instr-btn" onclick="startPracticalExam('${escHtml(ex.id)}')"${disabled}>${escHtml(title(ex))}</button>`).join("")}
+    </section>
+    <section class="instr-section">
+      <button type="button" class="instr-btn reset" onclick="resetLab()"${disabled}>${ua ? "Скинути лабораторну" : "Reset laboratory"}</button>
+    </section>`;
+  container.querySelectorAll("[data-scenid]").forEach(button => {
+    button.addEventListener("click", () => sendCmd(S.activeLab, "inject_fault", [button.dataset.scenid]));
   });
 }
 
+function renderExamFeedback() {
+  const active = S.examSession?.kind === "practical" && S.examSession.module_id === S.activeLab;
+  document.getElementById("examStatus").classList.toggle("hidden", !active);
+  updateExamCountdown();
+  const result = S.examResult;
+  const panel = document.getElementById("examResultPanel");
+  panel.hidden = !result || (result.kind === "practical" && result.module_id !== S.activeLab);
+  if (panel.hidden) return;
+  const ua = isUA();
+  const passed = result.result === "PASS";
+  const title = ua ? result.title_ua || result.title_en : result.title_en || result.title_ua;
+  const missed = (result.missing_required || []).length;
+  panel.innerHTML = `<div class="exam-result-card" data-passed="${passed}">
+    <h2>${escHtml(title)}</h2><p>${passed ? (ua ? "Іспит складено" : "Passed") : (ua ? "Іспит не складено" : "Not passed")}</p>
+    <strong>${Number(result.score || 0).toFixed(1)}%</strong>
+    ${missed ? `<p>${ua ? "Пропущено обов’язкових кроків" : "Required steps missed"} · ${missed}</p>` : ""}
+  </div>`;
+}
 
 function updateExamCountdown() {
   if (!S.examSession) return;
@@ -1738,7 +1592,8 @@ function updateSimView() {
   if (!state) return;
 
   // Update sim time
-  document.getElementById("simTime").textContent = `T+ ${S.tick}s`;
+  document.getElementById("simTime").textContent = [Math.floor(S.tick / 60), S.tick % 60]
+    .map(value => String(value).padStart(2, "0")).join(":");
 
   renderGauges(state);
   renderProcedure(state);
@@ -1796,6 +1651,8 @@ function resetLab() {
 function clearLabView(module) {
   S.alarms = S.alarms.filter(alarm => alarm.module !== module);
   delete S.moduleStates[module];
+  delete document.getElementById("gauges").dataset.signature;
+  document.getElementById("gauges").replaceChildren();
   S._prevProcedureSteps = {};
   window._timelineAutoShown = false;
   renderAlarms();
@@ -2012,7 +1869,7 @@ function _checkTimelineAutoShow() {
   const states = window._moduleStates || {};
   const state  = states[mod] || {};
   const proc   = state.procedure || {};
-  if (proc.is_complete && !window._timelineAutoShown) {
+  if (proc.is_complete && S.sessionMode === "exam" && !window._timelineAutoShown) {
     window._timelineAutoShown = true;
     // Small delay so the final state renders first
     setTimeout(() => window.showReplayTimeline(), 800);
@@ -2029,13 +1886,13 @@ const _TAB_NAMES = {
 };
 
 function _buildTabs() {
-  const nav = document.getElementById("simTabs");
+  const nav = document.getElementById("labTabs");
   if (!nav) return;
   nav.innerHTML = S.labs.map(lab => {
     const lid = lab.id || lab.module_id;
     const abbr = _TAB_NAMES[lid] || lid.slice(0,4).toUpperCase();
     return `<button class="tab-btn" data-lab="${lid}"
-      onclick="selectLab('${lid}')">
+      title="${escHtml(localizedLabName(lab))}" aria-label="${escHtml(localizedLabName(lab))}" onclick="selectLab('${lid}')">
       <span class="tab-dot"></span>${abbr}
     </button>`;
   }).join("");
@@ -2045,6 +1902,8 @@ function _updateTabActive(labId) {
   document.querySelectorAll(".tab-btn").forEach(btn => {
     const isThis = btn.dataset.lab === labId;
     btn.classList.toggle("active", isThis);
+    if (isThis) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
     btn.classList.toggle("tab-active-lab", isThis);
   });
 }
@@ -2054,7 +1913,8 @@ function _updateScenarioBadge(state) {
   if (!badge) return;
   const name = (state && (state.scenario_name_en || state.scenario_id)) || "";
   if (name) {
-    badge.textContent = name.replace(/ ★+/g,"").substring(0,28).toUpperCase();
+    const scenario = S.labDefs[S.activeLab]?.scenarios?.find(item => item.id === state.scenario_id);
+    badge.textContent = (isUA() ? scenario?.name_ua : scenario?.name_en) || name.replaceAll("_", " ");
     badge.classList.remove("hidden");
   } else {
     badge.classList.add("hidden");

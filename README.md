@@ -1,4 +1,4 @@
-# METS 2.1 — Marine Engineering Training Simulator
+# METS 2.2 — Marine Engineering Training Simulator
 
 METS is a local, bilingual simulator for practising the operation of shipboard auxiliary machinery and responding to faults. It includes 10 laboratory modules, 31 fault scenarios, a theory exam and five practical exams.
 

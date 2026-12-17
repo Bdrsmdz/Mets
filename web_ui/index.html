@@ -1,165 +1,168 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#141619">
-<meta name="description" content="Marine Engineering Training Simulator — STCW A-III/1">
-<title>METS 2.1 - Marine Engineering Training Simulator</title>
-<!-- FIX #41: Font preconnect removed — fonts are now loaded from web_ui/fonts/ (offline-safe).
-     Google Fonts CDN is a secondary fallback defined in simulator.css @font-face rules. -->
-<link rel="stylesheet" href="css/simulator.css">
-<script src="ws_port.js" onerror="console.warn('ws_port.js not found')"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f6fa">
+  <meta name="description" content="METS marine engineering training simulator">
+  <title>METS · Marine Engineering Training</title>
+  <link rel="stylesheet" href="css/simulator.css">
+  <link rel="stylesheet" href="css/workspace.css">
+  <script src="ws_port.js"></script>
 </head>
-<body>
-
-<!-- ══ HEADER ══════════════════════════════════════════════ -->
-<header id="statusBar">
-  <div class="status-left">
-    <span class="logo">⚓ METS</span>
-    <span id="labName" class="lab-name">Marine Engineering Training Simulator</span>
-  </div>
-  <div class="status-center">
-    <span id="simTime" class="sim-time">T+  0s</span>
-  </div>
-  <div class="status-right">
-    <span id="connStatus" class="conn-badge disconnected">● OFFLINE</span>
-    <span id="alarmCount" class="alarm-badge">0 ALARMS</span>
-    <div class="hdr-toolbar">
-      <button id="themeToggle" class="hdr-btn" onclick="ThemeToggle.toggle()" title="Toggle theme (light/dark)">☀</button>
-      <button id="langToggle" class="hdr-btn" onclick="LangSwitch.toggle()" title="Switch language UA/EN">UA</button>
-    </div>
-  </div>
-</header>
-
-<!-- ══ LAB SELECTOR ════════════════════════════════════════ -->
-<div id="labSelector" class="lab-selector">
-  <div class="lab-selector-hero">
-    <div class="hero-badge">STCW A-III/1</div>
-    <h1 id="heroTitle">Marine Engineering Training Simulator</h1>
-    <p class="subtitle" id="heroSubtitle">Тренажер з суднової механіки — Оберіть лабораторну роботу</p>
-    <p class="dept-credit">Розроблено кафедрою <strong>«Експлуатації суднових енергетичних установок та теплоенергетики»</strong><br>
-      <span class="dept-credit-en">Developed by Department of Ship Power Plants Operation and Thermal Power Engineering</span></p>
-  </div>
-  <div id="labGrid" class="lab-grid"></div>
-  <div id="connOverlay" class="conn-overlay">
-    <div class="conn-spinner"></div>
-    <div class="conn-msg" id="connMsg">Connecting to simulation server…<br>
-      <small id="connWsUrl">ws://localhost:8765</small>
-    </div>
-  </div>
-</div>
-
-<!-- ══ SIMULATOR VIEW ══════════════════════════════════════ -->
-<div id="simView" class="sim-view hidden">
-
-  <!-- LEFT: Full-screen P&ID Schematic -->
-  <div class="sim-schematic">
-    <div class="sch-titlebar">
-      <span class="sch-live-dot"></span>
-      <span class="sch-title" id="schTitle">SYSTEM P&amp;ID</span>
-      <span class="sch-scenario-badge hidden" id="schScenarioBadge"></span>
-      <span class="sch-spacer"></span>
-      <button class="btn-expand-sch" onclick="openSchematicModal()" title="Full screen">⛶</button>
-    </div>
-    <div id="schematic"></div>
-  </div>
-
-  <!-- RIGHT: Instruments + Controls + Procedure + Alarms + Score + Instructor -->
-  <div class="sim-right" id="simRight">
-
-    <div class="rp-section">
-      <div class="rp-header">
-        <span class="rp-header-title">System Gauges / Прилади</span>
-      </div>
-      <div id="gauges" class="gauges-grid"></div>
-    </div>
-
-    <div class="rp-section">
-      <div class="rp-header">
-        <span class="rp-header-title">Controls / Керування</span>
-      </div>
-      <div id="controls" class="controls-area"></div>
-    </div>
-
-    <div class="rp-section">
-      <div class="rp-header">
-        <span class="rp-header-title">Procedure / Процедура</span>
-      </div>
-      <div id="procedure" class="procedure-area"></div>
-    </div>
-
-    <div class="rp-section">
-      <div class="rp-header">
-        <span class="rp-header-title" id="alarmPanelTitle">Alarms / Аварійні сигнали</span>
-        <button id="ackBtn" class="ack-btn" onclick="ackAlarm()">ACK</button>
-      </div>
-      <div id="alarmPanel" class="alarm-panel"></div>
-    </div>
-
-    <div class="rp-section">
-      <div class="rp-header">
-        <span class="rp-header-title">Score / Оцінка</span>
-      </div>
-      <div id="scorePanel" class="score-panel"></div>
-    </div>
-
-    <div class="rp-section">
-      <div class="rp-header">
-        <span class="rp-header-title">Instructor / Інструктор</span>
-      </div>
-      <div id="instructorPanel" style="padding:5px 0 8px;"></div>
-    </div>
-
-  </div>
-</div>
-
-<!-- ══ BOTTOM TAB BAR (Back + Lab tabs) ════════════════════ -->
-<nav class="sim-tabs" id="simTabs">
-  <button class="tab-back" id="tabBackBtn" onclick="goToLabSelector()">← BACK</button>
-</nav>
-
-<!-- ══ SCADA TOOLTIP ════════════════════════════════════════ -->
-<div id="scadaTooltip"></div>
-
-<!-- ══ DISCONNECT OVERLAY ══════════════════════════════════ -->
-<div id="disconnectOverlay" class="disconnect-overlay hidden">
-  <div class="disconnect-msg">
-    <div style="font-size:3em">⚠️</div>
-    <h2 id="disconnectTitle">Server Disconnected</h2>
-    <p style="color:#7090b0" id="disconnectMsg">Reconnecting automatically…</p>
-    <p style="color:#5070a0;font-size:0.8em;margin-top:4px" id="disconnectElapsed"></p>
-    <button id="retryBtn" onclick="connect()" style="margin-top:14px;padding:6px 20px;background:#1a3a5a;border:1px solid #06b6d4;color:#06b6d4;border-radius:4px;cursor:pointer;font-family:var(--font-mono);font-size:0.75em;letter-spacing:1px;">↺ RETRY NOW</button>
-  </div>
-</div>
-
-<!-- ══ SCHEMATIC MODAL ══════════════════════════════════════ -->
-<div id="schematicModal" class="schematic-modal hidden">
-  <div class="schematic-modal-backdrop" onclick="closeSchematicModal()"></div>
-  <div class="schematic-modal-content">
-    <div class="schematic-modal-header">
-      <span id="schematicModalTitle">System Schematic</span>
-      <div class="modal-header-badges">
-        <span class="modal-live-badge">● LIVE</span>
-        <button class="schematic-modal-close" id="schematicCloseBtn" onclick="closeSchematicModal()">✕ Close</button>
+<body class="mets light-theme">
+  <header id="statusBar" class="app-header">
+    <div class="header-content">
+      <button type="button" class="brand" onclick="goToLabSelector()" title="Laboratories" data-title-en="Laboratories" data-title-ua="Лабораторні роботи">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong>METS</strong>
+      </button>
+      <span class="header-divider" aria-hidden="true"></span>
+      <span id="labName" class="lab-name">Marine engineering training</span>
+      <div class="header-tools">
+        <span id="simTime" class="sim-time" title="Simulation time">00:00</span>
+        <button type="button" id="alarmCount" class="alarm-badge" onclick="showActiveAlarms()">0 alarms</button>
+        <span id="connStatus" class="conn-badge disconnected" role="status">Connecting</span>
+        <div class="hdr-toolbar">
+          <button type="button" id="langToggle" class="hdr-btn" onclick="LangSwitch.toggle()" title="Switch language">UA</button>
+          <button type="button" id="themeToggle" class="hdr-btn theme-button" onclick="ThemeToggle.toggle()" title="Switch to dark theme">☾</button>
+        </div>
       </div>
     </div>
-    <div id="schematicModalBody" class="schematic-modal-body"></div>
+  </header>
+
+  <main id="labSelector" class="lab-selector">
+    <div class="library-content">
+      <section class="library-hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <h1 id="heroTitle" data-en="Marine engineering training" data-ua="Тренажер суднового механіка">Marine engineering training</h1>
+          <p data-en="Practise operating shipboard systems and responding to faults." data-ua="Відпрацьовуйте керування судновими системами та дії у разі несправностей.">Practise operating shipboard systems and responding to faults.</p>
+          <a href="#laboratories" class="hero-link">
+            <span data-en="Explore laboratories" data-ua="До лабораторних робіт">Explore laboratories</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </section>
+      <section class="library-catalog" aria-labelledby="laboratories">
+        <div class="catalog-heading">
+          <h2 id="laboratories" data-en="Laboratories" data-ua="Лабораторні роботи">Laboratories</h2>
+          <span id="labSummary"></span>
+        </div>
+        <div id="labGrid" class="lab-grid"></div>
+      </section>
+      <footer class="library-footer">
+        <span data-en="Department of Ship Power Plants Operation and Thermal Power Engineering" data-ua="Кафедра експлуатації суднових енергетичних установок і теплоенергетики">Department of Ship Power Plants Operation and Thermal Power Engineering</span>
+        <span>METS 2.2</span>
+      </footer>
+    </div>
+    <div id="connOverlay" class="conn-overlay">
+      <div class="conn-spinner" aria-hidden="true"></div>
+      <p class="conn-msg" id="connMsg" role="status">
+        <span data-en="Connecting to the simulator" data-ua="Підключення до тренажера">Connecting to the simulator</span>
+        <small id="connWsUrl">ws://127.0.0.1:8765</small>
+      </p>
+    </div>
+  </main>
+
+  <main id="simView" class="sim-view hidden">
+    <div class="sim-left">
+      <section class="sim-schematic" aria-label="System schematic" data-aria-en="System schematic" data-aria-ua="Схема системи">
+        <header class="sch-titlebar">
+          <div class="sch-heading">
+            <h1 class="sch-title" id="schTitle">System schematic</h1>
+            <span class="sch-scenario-badge hidden" id="schScenarioBadge"></span>
+          </div>
+          <div class="sch-actions">
+            <span class="sch-live" data-en="Live P&amp;ID" data-ua="Схема наживо">Live P&amp;ID</span>
+            <button type="button" class="btn-expand-sch" onclick="openSchematicModal()" title="Expand schematic" data-title-en="Expand schematic" data-title-ua="Розгорнути схему" aria-label="Expand schematic" data-aria-en="Expand schematic" data-aria-ua="Розгорнути схему">⤢</button>
+          </div>
+        </header>
+        <div id="schematic"></div>
+      </section>
+      <section class="rp-section procedure-panel">
+        <header class="rp-header"><h2 class="rp-header-title" data-en="Procedure" data-ua="Процедура">Procedure</h2></header>
+        <div id="procedure" class="procedure-area"></div>
+      </section>
+    </div>
+
+    <aside class="sim-right" id="simRight" aria-label="Laboratory workspace" data-aria-en="Laboratory workspace" data-aria-ua="Робоча панель лабораторії">
+      <section id="examStatus" class="exam-status hidden" aria-label="Practical exam" data-aria-en="Practical exam" data-aria-ua="Практичний іспит">
+        <div>
+          <span data-en="Practical exam" data-ua="Практичний іспит">Practical exam</span>
+          <strong class="exam-countdown"></strong>
+        </div>
+        <button type="button" class="primary-button" onclick="submitPracticalExam()" data-en="Submit" data-ua="Завершити">Submit</button>
+      </section>
+      <div id="workspaceTabs" class="workspace-tabs" role="tablist" aria-label="Workspace" data-aria-en="Workspace" data-aria-ua="Робоча панель">
+        <button type="button" id="operateTab" role="tab" aria-controls="operatePanel" aria-selected="true" data-panel="operate" data-en="Operate" data-ua="Керування">Operate</button>
+        <button type="button" id="scenarioTab" role="tab" aria-controls="scenarioPanel" aria-selected="false" tabindex="-1" data-panel="scenario" data-en="Scenarios" data-ua="Сценарії">Scenarios</button>
+        <button type="button" id="resultsTab" role="tab" aria-controls="resultsPanel" aria-selected="false" tabindex="-1" data-panel="results" data-en="Results" data-ua="Результати">Results</button>
+      </div>
+      <div class="workspace-panel" id="operatePanel" role="tabpanel" aria-labelledby="operateTab">
+        <section class="rp-section">
+          <header class="rp-header"><h2 class="rp-header-title" data-en="Instruments" data-ua="Прилади">Instruments</h2></header>
+          <div id="gauges" class="gauges-grid"></div>
+        </section>
+        <section class="rp-section" id="alarmSection">
+          <header class="rp-header">
+            <h2 class="rp-header-title" id="alarmPanelTitle" data-en="Alarms" data-ua="Аварійні сигнали">Alarms</h2>
+            <button type="button" id="ackBtn" class="ack-btn" onclick="ackAlarm()" data-en="Acknowledge" data-ua="Підтвердити">Acknowledge</button>
+          </header>
+          <div id="alarmPanel" class="alarm-panel"></div>
+        </section>
+        <section class="rp-section">
+          <header class="rp-header"><h2 class="rp-header-title" data-en="Controls" data-ua="Керування">Controls</h2></header>
+          <div id="controls" class="controls-area"></div>
+        </section>
+      </div>
+      <div class="workspace-panel" id="scenarioPanel" role="tabpanel" aria-labelledby="scenarioTab" hidden>
+        <div id="instructorPanel"></div>
+      </div>
+      <div class="workspace-panel" id="resultsPanel" role="tabpanel" aria-labelledby="resultsTab" hidden>
+        <section class="rp-section" id="examResultPanel" hidden></section>
+        <section class="rp-section">
+          <header class="rp-header"><h2 class="rp-header-title" data-en="Procedure score" data-ua="Оцінка за процедуру">Procedure score</h2></header>
+          <div id="scorePanel" class="score-panel"></div>
+        </section>
+        <section class="rp-section results-actions">
+          <button type="button" class="instr-btn" onclick="showReplayTimeline()" data-en="Session timeline" data-ua="Перебіг сеансу">Session timeline</button>
+          <button type="button" class="instr-btn" onclick="instructorDownloadLog()" data-en="Export research CSV" data-ua="Експорт даних CSV">Export research CSV</button>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <nav class="sim-tabs" id="simTabs" aria-label="Laboratories" data-aria-en="Laboratories" data-aria-ua="Лабораторні роботи">
+    <button type="button" class="tab-back" id="tabBackBtn" onclick="goToLabSelector()">
+      <span aria-hidden="true">←</span> <span data-en="Laboratories" data-ua="Усі роботи">Laboratories</span>
+    </button>
+    <div id="labTabs" class="lab-tabs"></div>
+  </nav>
+
+  <div id="scadaTooltip"></div>
+  <div id="disconnectOverlay" class="disconnect-overlay hidden">
+    <div class="disconnect-msg">
+      <h2 id="disconnectTitle" data-en="Connection lost" data-ua="Зв’язок втрачено">Connection lost</h2>
+      <p id="disconnectMsg" data-en="The simulator is reconnecting." data-ua="Тренажер відновлює з’єднання.">The simulator is reconnecting.</p>
+      <p id="disconnectElapsed"></p>
+      <button type="button" id="retryBtn" class="primary-button" onclick="connect()" data-en="Retry now" data-ua="Повторити">Retry now</button>
+    </div>
   </div>
-</div>
+  <div id="schematicModal" class="schematic-modal hidden" role="dialog" aria-modal="true" aria-labelledby="schematicModalTitle">
+    <div class="schematic-modal-backdrop" onclick="closeSchematicModal()"></div>
+    <div class="schematic-modal-content">
+      <div class="schematic-modal-header">
+        <span id="schematicModalTitle">System schematic</span>
+        <button type="button" class="schematic-modal-close" id="schematicCloseBtn" onclick="closeSchematicModal()" data-en="Close" data-ua="Закрити">Close</button>
+      </div>
+      <div id="schematicModalBody" class="schematic-modal-body"></div>
+    </div>
+  </div>
+  <div id="toastContainer" aria-live="polite"></div>
 
-<!-- ══ TOAST ════════════════════════════════════════════════ -->
-<div id="toastContainer"></div>
-
-<!-- Keyboard shortcut hints -->
-<div class="shortcut-hint" id="shortcutHint">
-  SPACE=ACK &nbsp; ESC=Back &nbsp; F=Fullscreen &nbsp; T=Trend &nbsp; R=Reset
-  &nbsp;|&nbsp; <span style="opacity:.5">Кафедра ЕСЕУтТЕ &nbsp;·&nbsp; METS 2.1</span>
-</div>
-
-<script src="js/scada.js"></script>
-<script src="js/app.js"></script>
-<script src="js/instructor.js" type="module"></script>
-<script src="js/features.js"></script>
+  <script src="js/scada.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/instructor.js" type="module"></script>
+  <script src="js/features.js"></script>
 </body>
 </html>

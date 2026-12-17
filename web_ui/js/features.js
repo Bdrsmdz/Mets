@@ -245,16 +245,21 @@ window.TrendRecorder = TrendRecorder;
 document.addEventListener("keydown", (e) => {
   if (document.getElementById("theoryExamModal")) return;
   // Don't capture if typing in input
-  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
 
   // Space = ACK alarm
   if (e.code === "Space" && S.activeLab) {
+    if (e.target.closest?.("button, a")) return;
     e.preventDefault();
     window.ackAlarm();
   }
   // Escape = back to lab selector
   if (e.code === "Escape" && S.activeLab) {
     e.preventDefault();
+    if (!document.getElementById("schematicModal").classList.contains("hidden")) {
+      closeSchematicModal();
+      return;
+    }
     if (typeof goToLabSelector === "function") goToLabSelector();
   }
   // F = fullscreen schematic
@@ -276,8 +281,8 @@ document.addEventListener("keydown", (e) => {
     }
   }
   // 1-9 = quick lab select (only from selector screen)
-  if (!S.activeLab && e.key >= "1" && e.key <= "9") {
-    const idx = parseInt(e.key) - 1;
+  if (!S.activeLab && /^[0-9]$/.test(e.key)) {
+    const idx = e.key === "0" ? 9 : Number(e.key) - 1;
     const cards = document.querySelectorAll(".lab-card");
     if (cards[idx]) cards[idx].click();
   }
@@ -285,162 +290,80 @@ document.addEventListener("keydown", (e) => {
 
 // ─── 5. THEME TOGGLE (Dark/Light) ──────────────────────────
 const ThemeToggle = (() => {
-  let isDark = true; // default
+  let isDark = false;
+
+  function apply() {
+    document.body.classList.toggle("light-theme", !isDark);
+    const button = document.getElementById("themeToggle");
+    const ua = document.documentElement.lang === "uk";
+    const label = isDark ? (ua ? "Світла тема" : "Switch to light theme") : (ua ? "Темна тема" : "Switch to dark theme");
+    button.textContent = isDark ? "☀" : "☾";
+    button.setAttribute("aria-pressed", isDark);
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    document.querySelector('meta[name="theme-color"]').content = isDark ? "#10151e" : "#f4f6fa";
+  }
 
   function toggle() {
     isDark = !isDark;
-    document.body.classList.toggle("light-theme", !isDark);
-    const btn = document.getElementById("themeToggle");
-    if (btn) btn.textContent = isDark ? "☀" : "🌙";
-    try { localStorage.setItem("mets_theme", isDark ? "dark" : "light"); } catch(e) {}
+    apply();
+    try { localStorage.setItem("mets_theme", isDark ? "dark" : "light"); } catch {}
   }
 
   function init() {
-    try {
-      const saved = localStorage.getItem("mets_theme");
-      if (saved === "light") { isDark = false; document.body.classList.add("light-theme"); }
-    } catch(e) {}
+    try { isDark = localStorage.getItem("mets_theme") === "dark"; } catch {}
+    apply();
   }
 
-  return { toggle, init };
+  return {toggle, init, apply};
 })();
 
-// ─── 6. LANGUAGE SWITCHER (UA/EN) ──────────────────────────
 const LangSwitch = (() => {
-  let lang = "en"; // default
+  let lang = "en";
+
+  function apply() {
+    const ua = lang === "ua";
+    document.documentElement.lang = ua ? "uk" : "en";
+    document.body.dataset.lang = lang;
+    for (const node of document.querySelectorAll("[data-en][data-ua]")) node.textContent = node.dataset[lang];
+    for (const node of document.querySelectorAll("[data-title-en][data-title-ua]")) node.title = ua ? node.dataset.titleUa : node.dataset.titleEn;
+    for (const node of document.querySelectorAll("[data-aria-en][data-aria-ua]")) node.setAttribute("aria-label", ua ? node.dataset.ariaUa : node.dataset.ariaEn);
+    const button = document.getElementById("langToggle");
+    button.textContent = ua ? "EN" : "UA";
+    button.title = ua ? "Switch to English" : "Перейти на українську";
+    button.setAttribute("aria-label", button.title);
+    ThemeToggle.apply();
+    refreshLabTitle();
+    renderLabGrid();
+    _buildTabs();
+    _updateTabActive(S.activeLab);
+    updateConnStatus();
+    updateAlarmBadge();
+    renderExamFeedback();
+    if (S.activeLab) {
+      renderControls();
+      renderInstructor();
+      updateSimView();
+      if (!S.moduleStates[S.activeLab]) {
+        renderProcedure({});
+        renderScore({});
+      }
+    }
+  }
 
   function toggle() {
     lang = lang === "en" ? "ua" : "en";
-    document.body.setAttribute("data-lang", lang);
-    const btn = document.getElementById("langToggle");
-    if (btn) btn.textContent = lang === "en" ? "UA" : "EN";
-    try { localStorage.setItem("mets_lang", lang); } catch(e) {}
-    // Update section headers
-    _updateLabels();
-    // Trigger full UI re-render so gauges/procedure/instructor use new language
-    if (typeof updateSimView === "function" && window._activeLab) {
-      updateSimView();
-    }
-    if (typeof renderInstructor === "function" && window._activeLab) {
-      renderInstructor();
-    }
-    // Update lab header name
-    if (window._activeLab && typeof S !== "undefined") {
-      const lab = S.labs.find(l => (l.id||l.module_id) === window._activeLab);
-      if (lab) {
-        const isUA = lang === "ua";
-        const name = isUA
-          ? (lab.title_ua || lab.name_ua || `Лаб ${lab.lab_no||""}: ${lab.name_en||window._activeLab}`)
-          : `Lab ${lab.lab_no||""}: ${lab.name_en||window._activeLab}`;
-        const el = document.getElementById("labName");
-        if (el) el.textContent = name;
-        const schTitle = document.getElementById("schTitle");
-        if (schTitle) schTitle.textContent = (isUA
-          ? (lab.title_ua || lab.name_ua || lab.name_en || "СИСТЕМА")
-          : (lab.name_en || "SYSTEM P&ID")).toUpperCase();
-      }
-    }
-    // Update lab selector card subtitles if visible
-    document.querySelectorAll(".lab-card").forEach(card => {
-      const mid = card.onclick?.toString().match(/'([^']+)'/)?.[1];
-      if (!mid) return;
-      const lab = S?.labs?.find(l => (l.id||l.module_id) === mid);
-      if (!lab) return;
-      const ua = card.querySelector(".name-ua");
-      const en = card.querySelector(".name");
-      if (ua) ua.style.display = lang === "ua" ? "block" : "none";
-    });
-  }
-
-  function get() { return lang; }
-
-  function _updateLabels() {
-    const ua = lang === "ua";
-    const T = {
-      "gauges":     ua ? "Прилади / System Gauges" : "System Gauges / Прилади",
-      "controls":   ua ? "Керування / Controls"    : "Controls / Керування",
-      "procedure":  ua ? "Процедура / Procedure"   : "Procedure / Процедура",
-      "alarmPanel": ua ? "Аварійні сигнали"        : "Alarms / Аварійні сигнали",
-      "scorePanel": ua ? "Оцінка / Score"           : "Score / Оцінка",
-    };
-    document.querySelectorAll(".rp-header-title").forEach(el => {
-      const section = el.closest(".rp-section");
-      if (!section || el.id === "alarmPanelTitle") return;
-      const panel = section.querySelector("[id]");
-      if (panel && T[panel.id]) el.textContent = T[panel.id];
-    });
-    // Alarm panel title (has id so needs direct update)
-    const apt = document.getElementById("alarmPanelTitle");
-    if (apt) apt.textContent = ua ? "Аварійні сигнали" : "Alarms / Аварійні сигнали";
-    // ACK button
-    const ackBtn = document.getElementById("ackBtn");
-    if (ackBtn && !ackBtn.classList.contains("ack-btn-alarm")) {
-      ackBtn.textContent = ua ? "ПІДТВ" : "ACK";
-    }
-    // Shortcut hint
-    const hint = document.getElementById("shortcutHint");
-    if (hint) hint.textContent = ua
-      ? "ПРОБІЛ=Підтвердити  ESC=Назад  F=Схема  T=Тренд  R=Скинути"
-      : "SPACE=ACK   ESC=Back   F=Fullscreen   T=Trend   R=Reset";
-    // Tab back button
-    const tabBack = document.getElementById("tabBackBtn");
-    if (tabBack) tabBack.textContent = ua ? "← НАЗАД" : "← BACK";
-    // Hero title & subtitle on lab selector
-    const heroTitle = document.getElementById("heroTitle");
-    if (heroTitle) heroTitle.textContent = ua
-      ? "Тренажер з суднової механіки"
-      : "Marine Engineering Training Simulator";
-    const heroSub = document.getElementById("heroSubtitle");
-    if (heroSub) heroSub.textContent = ua
-      ? "STCW A-III/1 — Оберіть лабораторну роботу"
-      : "Marine Engineering Training Simulator — Select a lab";
-    // Connection overlay
-    const connMsg = document.getElementById("connMsg");
-    if (connMsg) {
-      const wsUrl = document.getElementById("connWsUrl");
-      const urlText = wsUrl ? wsUrl.textContent : "ws://localhost:8765";
-      connMsg.innerHTML = (ua ? "Підключення до сервера симуляції…" : "Connecting to simulation server…")
-        + `<br><small id="connWsUrl">${urlText}</small>`;
-    }
-    // Disconnect overlay
-    const discTitle = document.getElementById("disconnectTitle");
-    if (discTitle) discTitle.textContent = ua ? "Сервер відключений" : "Server Disconnected";
-    const discMsg = document.getElementById("disconnectMsg");
-    if (discMsg) discMsg.textContent = ua ? "Автоматичне перепідключення…" : "Reconnecting automatically…";
-    const retryBtn = document.getElementById("retryBtn");
-    if (retryBtn) retryBtn.textContent = ua ? "↺ ПОВТОРИТИ" : "↺ RETRY NOW";
-    // Schematic modal close button
-    const schClose = document.getElementById("schematicCloseBtn");
-    if (schClose) schClose.textContent = ua ? "✕ Закрити" : "✕ Close";
-    // labName on selector screen (when no lab selected)
-    if (!window._activeLab) {
-      const labNameEl = document.getElementById("labName");
-      if (labNameEl) labNameEl.textContent = ua
-        ? "Тренажер з суднової механіки"
-        : "Marine Engineering Training Simulator";
-    }
+    try { localStorage.setItem("mets_lang", lang); } catch {}
+    apply();
   }
 
   function init() {
-    try {
-      const saved = localStorage.getItem("mets_lang");
-      if (saved) lang = saved;
-    } catch(e) {}
-    document.body.setAttribute("data-lang", lang);
-    // FIX: Update button text to match restored language — previously
-    // only toggle() updated the button, so a restored "ua" from
-    // localStorage showed "UA" on the button (the HTML default),
-    // making it look like English was selected.
-    const btn = document.getElementById("langToggle");
-    if (btn) btn.textContent = lang === "en" ? "UA" : "EN";
-    _updateLabels();
+    try { if (localStorage.getItem("mets_lang") === "ua") lang = "ua"; } catch {}
+    apply();
   }
 
-  return { toggle, get, init };
+  return {toggle, init, get: () => lang};
 })();
-
-
-// ── FIX #46: HTML escape for report export — prevents stored XSS in downloaded reports ──
 
 // ─── 7. PDF REPORT EXPORT ──────────────────────────────────
 

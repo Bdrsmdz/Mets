@@ -5,14 +5,14 @@
   "module_id": "cooling_system",
   "gauges": [
     {
-      "id": "engine_temp_c",
-      "label": "Engine Temp",
-      "label_ua": "Темп. двигуна",
+      "id": "fw_temp_c",
+      "label": "Fresh water supply",
+      "label_ua": "Подача прісної води",
       "unit": "°C",
-      "min": 60,
-      "max": 120,
-      "warn_high": 85,
-      "crit_high": 93
+      "min": 20,
+      "max": 70,
+      "warn_high": 42,
+      "crit_high": 50
     },
     {
       "id": "cooling_flow_ls",
@@ -20,9 +20,9 @@
       "label_ua": "Потік ЗВ",
       "unit": "L/s",
       "min": 0,
-      "max": 15,
-      "warn_low": 2,
-      "crit_low": 1
+      "max": 65,
+      "warn_low": 8,
+      "crit_low": 0
     },
     {
       "id": "sea_chest_dp_bar",
@@ -52,12 +52,20 @@
       "warn_low": 0.5
     },
     {
-      "id": "cooler_ua_factor",
-      "label": "Sea Temp",
-      "label_ua": "Темп. моря",
+      "id": "sw_temp_in_c",
+      "label": "Sea water inlet",
+      "label_ua": "Забортна вода на вході",
       "unit": "°C",
-      "min": 15,
+      "min": 0,
       "max": 35
+    },
+    {
+      "id": "cooler_ua_factor",
+      "label": "Heat exchanger factor",
+      "label_ua": "Коеф. теплообмінника",
+      "unit": "",
+      "min": 0,
+      "max": 1
     }
   ],
   "scenarios": [
