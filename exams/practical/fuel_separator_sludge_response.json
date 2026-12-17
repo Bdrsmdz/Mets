@@ -1,0 +1,10 @@
+{
+  "id": "fuel_separator_sludge_response",
+  "title_en": "Fuel Separator Sludge Practical",
+  "title_ua": "Практичний іспит: переповнення шламу сепаратора",
+  "module_id": "fuel_separator",
+  "scenario_id": "fsep_sludge",
+  "time_limit_s": 540,
+  "pass_score_pct": 75,
+  "steps_required": ["ACK_ALARM", "DISCHARGE_SLUDGE", "VERIFY_FUEL"]
+}

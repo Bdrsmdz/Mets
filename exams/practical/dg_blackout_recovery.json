@@ -1,0 +1,10 @@
+{
+  "id": "dg_blackout_recovery",
+  "title_en": "DG Blackout Recovery Practical",
+  "title_ua": "Практичний іспит: відновлення після blackout",
+  "module_id": "diesel_generator",
+  "scenario_id": "dg_blackout",
+  "time_limit_s": 720,
+  "pass_score_pct": 75,
+  "steps_required": ["ACK_ALARM", "START_DG2", "SYNC_DG2", "CLOSE_CB2", "RESTORE_LOAD"]
+}

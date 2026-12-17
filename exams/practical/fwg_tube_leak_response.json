@@ -1,0 +1,10 @@
+{
+  "id": "fwg_tube_leak_response",
+  "title_en": "FWG Tube Leak Practical",
+  "title_ua": "Практичний іспит: витік трубок FWG",
+  "module_id": "fw_generator",
+  "scenario_id": "fwg_tube_leak",
+  "time_limit_s": 600,
+  "pass_score_pct": 75,
+  "steps_required": ["ACK_ALARM", "STOP_PRODUCTION", "CHECK_TUBES", "VERIFY_SALINITY"]
+}

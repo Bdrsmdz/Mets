@@ -1,0 +1,388 @@
+{
+  "lab_id": "lab09_fcm",
+  "title_en": "Lab 09 — Fuel Conditioning Module",
+  "title_ua": "Лаб 09 — Модуль підготовки палива",
+  "module_id": "fuel_conditioning",
+  "gauges": [
+    {
+      "id": "fuel_temp_c",
+      "label": "Fuel Temp",
+      "label_ua": "Темп. палива",
+      "unit": "°C",
+      "min": 20,
+      "max": 150
+    },
+    {
+      "id": "viscosity_cst",
+      "label": "Viscosity",
+      "label_ua": "В'язкість",
+      "unit": "cSt",
+      "min": 0,
+      "max": 65,
+      "warn_high": 20,
+      "crit_high": 50
+    },
+    {
+      "id": "pressure_bar",
+      "label": "Supply Press",
+      "label_ua": "Тиск подачі",
+      "unit": "bar",
+      "min": 0,
+      "max": 10,
+      "warn_low": 3
+    },
+    {
+      "id": "flow_ls",
+      "label_en": "Supply Flow",
+      "label_ua": "Витрата подачі",
+      "unit": "L/s",
+      "min": 0,
+      "max": 4,
+      "warn_low": 0.5,
+      "warn_high": null,
+      "crit_low": 0.2,
+      "crit_high": null,
+      "step": 0.05
+    },
+    {
+      "id": "lp_pressure_bar",
+      "label": "LP Pressure",
+      "label_ua": "Тиск НД",
+      "unit": "bar",
+      "min": 0,
+      "max": 8,
+      "warn_low": 3.0,
+      "crit_low": 2.0
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "fcm_heater",
+      "name_en": "Fuel Heater Failure ★",
+      "difficulty": 1,
+      "description": "Steam heater fails. Fuel temperature falls. Viscosity exceeds ME limit.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge high viscosity alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал підвищеної в'язкості"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check fuel temperature, viscosity reading, heater status",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити температуру палива, показання в'язкоміра, нагрівач"
+        },
+        {
+          "id": "RESTORE_HEATING",
+          "en": "Restore or switch to standby heater",
+          "pts": 10,
+          "critical": false,
+          "ua": "Відновити або перемкнути на резервний нагрівач"
+        },
+        {
+          "id": "VERIFY_VISCOSITY",
+          "en": "Confirm viscosity returns to 10–15 cSt range",
+          "pts": 15,
+          "critical": false,
+          "ua": "Переконатися у нормалізації в'язкості 10–15 сСт"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record heater failure in engine log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести відмову нагрівача у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Відмова нагрівача ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "RESTORE_HEATING",
+        "VERIFY_VISCOSITY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "fcm_pump",
+      "name_en": "Circulation Pump Failure ★★",
+      "difficulty": 2,
+      "description": "Circulation pump trips. Fuel flow to ME stops. Engine starvation risk.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge circulation pump failure — no fuel flow alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал відмови насоса"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check pump status, LP/HP pressure readings, fuel supply",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити насос, тиск НТ/ВТ, подачу палива"
+        },
+        {
+          "id": "START_PUMP2",
+          "en": "Start standby circulation pump immediately",
+          "pts": 15,
+          "critical": true,
+          "ua": "Негайно запустити резервний циркуляційний насос"
+        },
+        {
+          "id": "VERIFY_VISCOSITY",
+          "en": "Confirm fuel flow and viscosity restored to normal",
+          "pts": 15,
+          "critical": false,
+          "ua": "Переконатися у відновленні потоку та в'язкості"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record pump failure in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести відмову насоса у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Зупинка насоса ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "START_PUMP2",
+        "VERIFY_VISCOSITY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "fcm_viscometer",
+      "name_en": "Viscometer Fault ★★",
+      "difficulty": 2,
+      "description": "Viscometer gives false low reading. ME running on over-viscous fuel.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge viscometer fault alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал в'язкоміра"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check viscometer display, confirm fault indication",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити дисплей в'язкоміра"
+        },
+        {
+          "id": "BYPASS_VISCOMETER",
+          "en": "Switch to manual temperature control mode — bypass faulty viscometer",
+          "pts": 10,
+          "critical": false,
+          "ua": "Перейти на ручний контроль температури"
+        },
+        {
+          "id": "VERIFY_VISCOSITY",
+          "en": "Verify viscosity manually using temperature/viscosity tables",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити в'язкість вручну за таблицями"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record viscometer fault in maintenance log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести несправність в'язкоміра у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Несправність віскозиметра ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "BYPASS_VISCOMETER",
+        "VERIFY_VISCOSITY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "hfo",
+        "x": 5,
+        "y": 35,
+        "type": "tank",
+        "label": "HFO Tank"
+      },
+      {
+        "id": "pump",
+        "x": 22,
+        "y": 35,
+        "type": "pump",
+        "label": "Supply Pump"
+      },
+      {
+        "id": "heater",
+        "x": 42,
+        "y": 35,
+        "type": "heater",
+        "label": "Heater"
+      },
+      {
+        "id": "visc",
+        "x": 62,
+        "y": 35,
+        "type": "sensor",
+        "label": "Viscometer"
+      },
+      {
+        "id": "boost",
+        "x": 78,
+        "y": 35,
+        "type": "pump",
+        "label": "Booster"
+      },
+      {
+        "id": "engine",
+        "x": 93,
+        "y": 35,
+        "type": "engine",
+        "label": "M/E"
+      },
+      {
+        "id": "diesel",
+        "x": 5,
+        "y": 70,
+        "type": "tank",
+        "label": "Diesel Tank"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "hfo",
+        "to": "pump"
+      },
+      {
+        "from": "pump",
+        "to": "heater"
+      },
+      {
+        "from": "heater",
+        "to": "visc"
+      },
+      {
+        "from": "visc",
+        "to": "boost"
+      },
+      {
+        "from": "boost",
+        "to": "engine"
+      },
+      {
+        "from": "diesel",
+        "to": "pump",
+        "type": "return"
+      },
+      {
+        "from": "visc",
+        "to": "heater",
+        "type": "signal"
+      }
+    ],
+    "node_states": {
+      "hfo": {
+        "type": "source"
+      },
+      "pump": {
+        "state_key": "running",
+        "mode": "bool"
+      },
+      "heater": {
+        "state_key": "heater_on",
+        "mode": "bool"
+      },
+      "visc": {
+        "state_key": "viscosity_cst",
+        "mode": "value",
+        "warn": 20,
+        "crit": 50
+      },
+      "boost": {
+        "state_key": "running",
+        "mode": "bool"
+      },
+      "engine": {
+        "type": "source"
+      }
+    },
+    "flow_key": "pressure_bar",
+    "flow_threshold": 2.0
+  },
+  "status_indicators": [
+    {
+      "id": "running",
+      "label_en": "Running",
+      "label_ua": "Робота",
+      "is_fault": false
+    },
+    {
+      "id": "heater_on",
+      "label_en": "Heater",
+      "label_ua": "Нагрівач",
+      "is_fault": false
+    },
+    {
+      "id": "viscometer_ok",
+      "label_en": "Viscometer OK",
+      "label_ua": "Віскозиметр",
+      "is_fault": true
+    },
+    {
+      "id": "on_diesel",
+      "label_en": "On Diesel (DO)",
+      "label_ua": "На дизельному",
+      "is_fault": false
+    },
+    {
+      "id": "auto_switched_diesel",
+      "label_en": "Auto DO Switch",
+      "label_ua": "Авто перемикання ДП",
+      "is_fault": true
+    },
+    {
+      "id": "standby_pump_running",
+      "label_en": "Standby Pump",
+      "label_ua": "Резервний насос",
+      "is_fault": false
+    }
+  ]
+}

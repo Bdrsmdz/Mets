@@ -1,0 +1,36 @@
+"""modules/refrigeration/refrig_procedure.py — Lab 4 training steps"""
+from marine_simulator.core.base_procedure import BaseProcedure
+
+class RefrigProcedure(BaseProcedure):
+    STEP_DEFINITIONS = [
+        dict(step_id="ACK_ALARM", description_en="Acknowledge refrigeration alarm",
+             description_ua="Підтвердити сигнал холодильної установки",
+             points=10, time_budget_s=30.0),
+        dict(step_id="IDENTIFY_FAULT", description_en="Check suction/discharge pressures, superheat, condenser",
+             description_ua="Перевірити тиски, перегрів, конденсатор",
+             points=15, time_budget_s=45.0),
+        dict(step_id="STOP_COMPRESSOR", description_en="Stop compressor if refrigerant leak suspected",
+             description_ua="Зупинити компресор при підозрі витоку",
+             points=15, time_budget_s=20.0),
+        dict(step_id="ISOLATE_LEAK", description_en="Isolate leaking section and check joints",
+             description_ua="Ізолювати ділянку витоку та перевірити з\'єднання",
+             points=10, time_budget_s=60.0),
+        dict(step_id="CHECK_CONDENSER", description_en="Check condenser SW flow and tube condition",
+             description_ua="Перевірити потік ЗВ через конденсатор та стан трубок",
+             points=10, time_budget_s=30.0),
+        dict(step_id="INCREASE_COOLING", description_en="Increase SW cooling flow to condenser",
+             description_ua="Збільшити потік ЗВ на конденсатор",
+             points=10, time_budget_s=20.0),
+        dict(step_id="RESTART_COMPRESSOR", description_en="Reset HP cutout and restart compressor",
+             description_ua="Скинути відсічку ВТ та перезапустити компресор",
+             points=10, time_budget_s=30.0),
+        dict(step_id="VERIFY_PRESSURES", description_en="Confirm suction and head pressures normal",
+             description_ua="Підтвердити нормальні тиски всмоктування та нагнітання",
+             points=10, time_budget_s=120.0),
+        dict(step_id="LOG_FAULT", description_en="Record fault in machinery log",
+             description_ua="Записати несправність у машинний журнал",
+             points=5, time_budget_s=60.0),
+        dict(step_id="NOTIFY_BRIDGE", description_en="Notify bridge of reefer status",
+             description_ua="Повідомити місток про стан холодильної установки",
+             points=5, time_budget_s=60.0),
+    ]

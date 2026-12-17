@@ -1,0 +1,322 @@
+{
+  "lab_id": "lab07_fsep",
+  "title_en": "Lab 07 — Fuel Oil Separator",
+  "title_ua": "Лаб 07 — Сепаратор мастила палива",
+  "module_id": "fuel_separator",
+  "gauges": [
+    {
+      "id": "bowl_speed_rpm",
+      "label": "Bowl Speed",
+      "label_ua": "Оберти чаші",
+      "unit": "RPM",
+      "min": 0,
+      "max": 8000,
+      "warn_low": 5000
+    },
+    {
+      "id": "fuel_temp_c",
+      "label": "Fuel Temp",
+      "label_ua": "Темп. палива",
+      "unit": "°C",
+      "min": 20,
+      "max": 110
+    },
+    {
+      "id": "clean_fuel_flow_ls",
+      "label": "Clean Fuel",
+      "label_ua": "Чисте паливо",
+      "unit": "L/s",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "sludge_level_pct",
+      "label": "Sludge Level",
+      "label_ua": "Рівень шламу",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "warn_high": 80
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "fsep_motor",
+      "name_en": "Drive Motor Failure ★",
+      "difficulty": 1,
+      "description": "Separator drive motor trips. Bowl decelerates. Fuel separation stops.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge separator alarm — bowl speed low",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Read tachometer — bowl speed drop, check motor overload relay",
+          "pts": 15,
+          "critical": false,
+          "ua": "Зчитати тахометр, перевірити тепловий захист двигуна"
+        },
+        {
+          "id": "SWITCH_STANDBY",
+          "en": "Start standby separator and confirm clean fuel flow",
+          "pts": 15,
+          "critical": false,
+          "ua": "Запустити резервний сепаратор та підтвердити подачу"
+        },
+        {
+          "id": "VERIFY_FUEL",
+          "en": "Monitor clean fuel outlet: flow rate, temperature, absence of water",
+          "pts": 15,
+          "critical": false,
+          "ua": "Контролювати вихід чистого палива"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record motor trip in maintenance log",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести зупинку двигуна у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Відмова приводного двигуна ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "SWITCH_STANDBY",
+        "VERIFY_FUEL",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "fsep_heater",
+      "name_en": "Heater Failure ★★",
+      "difficulty": 2,
+      "description": "Fuel heater fails. Temperature drops. Viscosity too high for separation.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge heater failure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check fuel inlet temp (should be 85-95°C), heater status",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити температуру подачі, стан нагрівача"
+        },
+        {
+          "id": "RESTORE_HEATING",
+          "en": "Restore fuel heating — switch to standby heater",
+          "pts": 10,
+          "critical": false,
+          "ua": "Відновити нагрів палива"
+        },
+        {
+          "id": "VERIFY_FUEL",
+          "en": "Monitor clean fuel: temperature above 85°C, proper flow rate",
+          "pts": 15,
+          "critical": false,
+          "ua": "Контролювати паливо: температура вище 85°C"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record heater failure in maintenance log",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести відмову нагрівача у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Відмова нагрівача ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "RESTORE_HEATING",
+        "VERIFY_FUEL",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "fsep_sludge",
+      "name_en": "Sludge Tank Full ★",
+      "difficulty": 1,
+      "description": "Sludge tank approaches 90%. Risk of sludge carry-over to clean fuel.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge high sludge level alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check sludge tank level gauge — confirm near full",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити рівень шламового танку"
+        },
+        {
+          "id": "DISCHARGE_SLUDGE",
+          "en": "Initiate manual desludge cycle — confirm sludge pump and discharge valve",
+          "pts": 10,
+          "critical": true,
+          "ua": "Виконати ручний цикл видалення шламу"
+        },
+        {
+          "id": "VERIFY_FUEL",
+          "en": "Monitor clean fuel outlet after desludge cycle completes",
+          "pts": 15,
+          "critical": false,
+          "ua": "Контролювати вихід чистого палива після розвантаження"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record sludge discharge in Oil Record Book",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести розвантаження шламу у Журнал нафтових операцій"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Переповнення шламу ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "DISCHARGE_SLUDGE",
+        "VERIFY_FUEL",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "dirty",
+        "x": 5,
+        "y": 40,
+        "type": "tank",
+        "label": "Dirty Fuel"
+      },
+      {
+        "id": "heater",
+        "x": 28,
+        "y": 40,
+        "type": "heater",
+        "label": "Heater 98°C"
+      },
+      {
+        "id": "bowl",
+        "x": 55,
+        "y": 40,
+        "type": "separator",
+        "label": "Sep. Bowl"
+      },
+      {
+        "id": "clean",
+        "x": 82,
+        "y": 30,
+        "type": "tank",
+        "label": "Clean Fuel"
+      },
+      {
+        "id": "sludge",
+        "x": 82,
+        "y": 60,
+        "type": "tank",
+        "label": "Sludge"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "dirty",
+        "to": "heater"
+      },
+      {
+        "from": "heater",
+        "to": "bowl"
+      },
+      {
+        "from": "bowl",
+        "to": "clean"
+      },
+      {
+        "from": "bowl",
+        "to": "sludge",
+        "type": "return"
+      }
+    ],
+    "node_states": {
+      "dirty": {
+        "type": "source"
+      },
+      "heater": {
+        "state_key": "heater_on",
+        "mode": "bool"
+      },
+      "bowl": {
+        "state_key": "running",
+        "mode": "bool"
+      },
+      "clean": {
+        "type": "source"
+      },
+      "sludge": {
+        "state_key": "sludge_level_pct",
+        "mode": "value",
+        "warn": 80
+      }
+    },
+    "flow_key": "clean_fuel_flow_ls",
+    "flow_threshold": 0.1
+  },
+  "status_indicators": [
+    {
+      "id": "running",
+      "label_en": "Running",
+      "label_ua": "Робота",
+      "is_fault": false
+    },
+    {
+      "id": "heater_on",
+      "label_en": "Heater",
+      "label_ua": "Нагрівач",
+      "is_fault": false
+    },
+    {
+      "id": "motor_fault",
+      "label_en": "Motor Fault",
+      "label_ua": "Несправн. двиг.",
+      "is_fault": true
+    }
+  ]
+}

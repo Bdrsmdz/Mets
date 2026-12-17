@@ -1,0 +1,425 @@
+{
+  "lab_id": "lab08_steer",
+  "title_en": "Lab 08 — Steering Gear",
+  "title_ua": "Лаб 08 — Рульовий пристрій",
+  "module_id": "steering_gear",
+  "gauges": [
+    {
+      "id": "rudder_angle_deg",
+      "label": "Rudder Angle",
+      "label_ua": "Кут руля",
+      "unit": "°",
+      "min": -35,
+      "max": 35
+    },
+    {
+      "id": "ordered_angle_deg",
+      "label": "Ordered Angle",
+      "label_ua": "Заданий кут",
+      "unit": "°",
+      "min": -35,
+      "max": 35
+    },
+    {
+      "id": "hydraulic_pressure_bar",
+      "label": "Hyd Pressure",
+      "label_ua": "Гідр. тиск",
+      "unit": "bar",
+      "min": 0,
+      "max": 200,
+      "warn_low": 80,
+      "crit_low": 30
+    },
+    {
+      "id": "oil_level_pct",
+      "label": "Oil Level",
+      "label_ua": "Рівень оливи",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "warn_low": 50
+    },
+    {
+      "id": "oil_temp_c",
+      "label": "Oil Temp",
+      "label_ua": "Темп. масла",
+      "unit": "°C",
+      "min": 0,
+      "max": 100,
+      "warn_high": 70,
+      "crit_high": 80
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "steer_pump_fail",
+      "name_en": "Hydraulic Pump Failure ★",
+      "difficulty": 1,
+      "description": "Main steering pump fails. Pressure drops. Rudder cannot respond to helm.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge steering failure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Immediately notify bridge — helm not responding",
+          "pts": 20,
+          "critical": true,
+          "ua": "Негайно повідомити місток"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check pump status, hydraulic pressure, oil level",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити насос, тиск, рівень масла"
+        },
+        {
+          "id": "START_PUMP2",
+          "en": "Start standby hydraulic pump unit",
+          "pts": 15,
+          "critical": true,
+          "ua": "Запустити резервний гідравлічний насос"
+        },
+        {
+          "id": "VERIFY_RUDDER",
+          "en": "Verify rudder responds to helm commands",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися що кермо реагує на команди"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record steering failure and recovery in log (SOLAS requirement)",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести несправність у журнал (вимога СОЛАС)"
+        }
+      ],
+      "name_ua": "Відмова насоса 1 ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "NOTIFY_BRIDGE",
+        "IDENTIFY_FAULT",
+        "START_PUMP2",
+        "VERIFY_RUDDER",
+        "LOG_FAULT"
+      ]
+    },
+    {
+      "id": "steer_oil_leak",
+      "name_en": "Hydraulic Oil Leak ★★",
+      "difficulty": 2,
+      "description": "Pipe joint fails. Hydraulic oil leaks progressively. Level and pressure fall.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge low hydraulic pressure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge — steering degraded due to oil leak",
+          "pts": 20,
+          "critical": true,
+          "ua": "Повідомити місток — рульова деградована"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Locate oil leak source — check pressure, oil level",
+          "pts": 15,
+          "critical": false,
+          "ua": "Визначити витік — перевірити тиск, рівень масла"
+        },
+        {
+          "id": "ISOLATE_LEAK",
+          "en": "Isolate leaking section — close hydraulic isolating valves",
+          "pts": 10,
+          "critical": false,
+          "ua": "Ізолювати витік — закрити гідравлічні клапани"
+        },
+        {
+          "id": "START_PUMP2",
+          "en": "Start standby pump to maintain steering pressure",
+          "pts": 15,
+          "critical": false,
+          "ua": "Запустити резервний насос"
+        },
+        {
+          "id": "VERIFY_RUDDER",
+          "en": "Verify steering function restored",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися у відновленні рульового пристрою"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record oil loss quantity and location",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести кількість та місце витоку у журнал"
+        }
+      ],
+      "name_ua": "Витік оливи ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "NOTIFY_BRIDGE",
+        "IDENTIFY_FAULT",
+        "ISOLATE_LEAK",
+        "START_PUMP2",
+        "VERIFY_RUDDER",
+        "LOG_FAULT"
+      ]
+    },
+    {
+      "id": "steer_feedback_fail",
+      "name_en": "Rudder Feedback Failure ★★",
+      "difficulty": 2,
+      "description": "Feedback transducer fails. Bridge loses rudder angle indication.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge feedback failure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge — no rudder angle readout",
+          "pts": 20,
+          "critical": true,
+          "ua": "Повідомити місток — немає показань кута керма"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Inspect feedback transducer and wiring",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити датчик зворотного зв'язку"
+        },
+        {
+          "id": "SWITCH_MANUAL",
+          "en": "Switch to Non-Follow-Up (NFU) manual steering",
+          "pts": 10,
+          "critical": true,
+          "ua": "Перейти на ручне управління (НФУ)"
+        },
+        {
+          "id": "VERIFY_RUDDER",
+          "en": "Verify rudder responds to manual commands",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися у реакції керма"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record SOLAS entry — steering gear failure with dates/times",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести запис згідно СОЛАС"
+        }
+      ],
+      "name_ua": "Відмова зворотного зв'язку ★★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "NOTIFY_BRIDGE",
+        "IDENTIFY_FAULT",
+        "SWITCH_MANUAL",
+        "VERIFY_RUDDER",
+        "LOG_FAULT"
+      ]
+    },
+    {
+      "id": "steer_oil_overtemp",
+      "name_en": "Oil Cooler Failure — High Oil Temperature ★★",
+      "name_ua": "Відмова охолодника масла — висока температура масла ★★",
+      "description": "Oil cooler fails. Hydraulic oil temperature rises toward alarm threshold.",
+      "difficulty": 2,
+      "expected_steps": [
+        "ACK_ALARM",
+        "NOTIFY_BRIDGE",
+        "IDENTIFY_FAULT",
+        "VERIFY_RUDDER",
+        "LOG_FAULT"
+      ],
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge high oil temperature alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge — steering gear alarm active",
+          "pts": 20,
+          "critical": true,
+          "ua": "Повідомити місток"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check oil temperature gauge and oil cooler status",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити температуру масла та стан охолодника"
+        },
+        {
+          "id": "VERIFY_RUDDER",
+          "en": "Verify rudder still responds to helm commands",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися що кермо реагує на команди"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record oil temperature alarm in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести у журнал"
+        }
+      ]
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "bridge",
+        "x": 10,
+        "y": 30,
+        "type": "sensor",
+        "label": "Bridge Order"
+      },
+      {
+        "id": "ctrl",
+        "x": 30,
+        "y": 30,
+        "type": "controller",
+        "label": "Control Unit"
+      },
+      {
+        "id": "p1",
+        "x": 30,
+        "y": 60,
+        "type": "pump",
+        "label": "Pump 1"
+      },
+      {
+        "id": "p2",
+        "x": 50,
+        "y": 60,
+        "type": "pump",
+        "label": "Pump 2"
+      },
+      {
+        "id": "ram",
+        "x": 65,
+        "y": 45,
+        "type": "actuator",
+        "label": "Ram Cyl."
+      },
+      {
+        "id": "rudder",
+        "x": 85,
+        "y": 45,
+        "type": "rudder",
+        "label": "Rudder"
+      },
+      {
+        "id": "feedback",
+        "x": 85,
+        "y": 70,
+        "type": "sensor",
+        "label": "Feedback"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "bridge",
+        "to": "ctrl"
+      },
+      {
+        "from": "ctrl",
+        "to": "p1",
+        "type": "signal"
+      },
+      {
+        "from": "ctrl",
+        "to": "p2",
+        "type": "signal"
+      },
+      {
+        "from": "p1",
+        "to": "ram"
+      },
+      {
+        "from": "p2",
+        "to": "ram"
+      },
+      {
+        "from": "ram",
+        "to": "rudder"
+      },
+      {
+        "from": "feedback",
+        "to": "ctrl",
+        "type": "signal"
+      }
+    ],
+    "node_states": {
+      "bridge": {
+        "type": "source"
+      },
+      "ctrl": {
+        "state_key": "feedback_ok",
+        "mode": "bool"
+      },
+      "p1": {
+        "state_key": "pump_running",
+        "mode": "bool"
+      },
+      "ram": {
+        "state_key": "hydraulic_pressure_bar",
+        "mode": "value",
+        "warn": 80
+      },
+      "rudder": {
+        "state_key": "rudder_angle_deg",
+        "mode": "value"
+      },
+      "feedback": {
+        "state_key": "feedback_ok",
+        "mode": "bool"
+      }
+    },
+    "flow_key": "hydraulic_pressure_bar",
+    "flow_threshold": 50
+  },
+  "status_indicators": [
+    {
+      "id": "pump_running",
+      "label_en": "Pump Running",
+      "label_ua": "Насос",
+      "is_fault": false
+    },
+    {
+      "id": "feedback_ok",
+      "label_en": "Feedback OK",
+      "label_ua": "Зворот. зв'яз.",
+      "is_fault": true
+    },
+    {
+      "id": "pump2_running",
+      "label_en": "Pump 2 (SBY)",
+      "label_ua": "Насос 2 (РЕЗ)",
+      "is_fault": false
+    }
+  ]
+}

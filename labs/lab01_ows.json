@@ -1,0 +1,410 @@
+{
+  "lab_id": "lab01_ows",
+  "title_en": "Lab 01 — Oily Water Separator",
+  "title_ua": "Лаб 01 — Сепаратор нафтовмісних вод",
+  "module_id": "oily_water_separator",
+  "gauges": [
+    {
+      "id": "oil_content_ppm",
+      "label": "Oil Content",
+      "label_ua": "Вміст нафти",
+      "unit": "PPM",
+      "min": 0,
+      "max": 50,
+      "warn_high": 15,
+      "crit_high": 30
+    },
+    {
+      "id": "flow_ls",
+      "label": "Flow Rate",
+      "label_ua": "Витрата",
+      "unit": "L/s",
+      "min": 0,
+      "max": 4
+    },
+    {
+      "id": "heater_temp_c",
+      "label": "Heater Temp",
+      "label_ua": "Темп. нагрівача",
+      "unit": "°C",
+      "min": 20,
+      "max": 80
+    },
+    {
+      "id": "oil_tank_level_pct",
+      "label": "Oil Tank",
+      "label_ua": "Нафтовий танк",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "warn_high": 80
+    },
+    {
+      "id": "disc_stack_condition",
+      "label": "Disc Condition",
+      "label_ua": "Стан дисків",
+      "unit": "",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "bilge",
+        "x": 5,
+        "y": 50,
+        "type": "tank",
+        "label": "Bilge Tank"
+      },
+      {
+        "id": "pump",
+        "x": 25,
+        "y": 50,
+        "type": "pump",
+        "label": "Bilge Pump"
+      },
+      {
+        "id": "heater",
+        "x": 42,
+        "y": 50,
+        "type": "heater",
+        "label": "Heater"
+      },
+      {
+        "id": "sep",
+        "x": 60,
+        "y": 50,
+        "type": "separator",
+        "label": "Separator"
+      },
+      {
+        "id": "monitor",
+        "x": 78,
+        "y": 50,
+        "type": "sensor",
+        "label": "PPM Monitor"
+      },
+      {
+        "id": "valve",
+        "x": 90,
+        "y": 35,
+        "type": "valve",
+        "label": "Overboard"
+      },
+      {
+        "id": "recirc",
+        "x": 90,
+        "y": 65,
+        "type": "valve",
+        "label": "Recirculate"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "bilge",
+        "to": "pump"
+      },
+      {
+        "from": "pump",
+        "to": "heater"
+      },
+      {
+        "from": "heater",
+        "to": "sep"
+      },
+      {
+        "from": "sep",
+        "to": "monitor"
+      },
+      {
+        "from": "monitor",
+        "to": "valve"
+      },
+      {
+        "from": "monitor",
+        "to": "recirc"
+      }
+    ],
+    "node_states": {
+      "bilge": {
+        "type": "source"
+      },
+      "pump": {
+        "state_key": "bilge_pump_running",
+        "mode": "bool"
+      },
+      "heater": {
+        "state_key": "heater_on",
+        "mode": "bool"
+      },
+      "sep": {
+        "state_key": "separator_running",
+        "mode": "bool"
+      },
+      "monitor": {
+        "state_key": "monitor_functioning",
+        "mode": "bool"
+      },
+      "valve": {
+        "state_key": "three_way_valve_overboard",
+        "mode": "valve"
+      },
+      "recirc": {
+        "state_key": "three_way_valve_overboard",
+        "mode": "valve_inv"
+      }
+    },
+    "flow_key": "flow_ls",
+    "flow_threshold": 0.5
+  },
+  "scenarios": [
+    {
+      "id": "ows_heater_failure",
+      "name_en": "Heater Failure ★",
+      "difficulty": 1,
+      "description": "Steam heating coil fails. Oil/water emulsion not broken. PPM rises.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge OWS high-PPM alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify fault — check heater temp, flow gauge, PPM monitor",
+          "pts": 15,
+          "critical": false,
+          "ua": "Визначити несправність — перевірити нагрівач, витратомір, монітор PPM"
+        },
+        {
+          "id": "STOP_DISCHARGE",
+          "en": "Switch three-way valve to recirculate — stop overboard discharge",
+          "pts": 15,
+          "critical": true,
+          "ua": "Переключити тристоронній клапан на рециркуляцію"
+        },
+        {
+          "id": "RESTORE_HEATING",
+          "en": "Restore heating or switch to standby heater",
+          "pts": 10,
+          "critical": false,
+          "ua": "Відновити нагрів або переключити на резервний нагрівач"
+        },
+        {
+          "id": "VERIFY_PPM",
+          "en": "Confirm oil content below 15 PPM on monitor",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися що вміст нафти нижче 15 PPM на моніторі"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record fault details in Oil Record Book",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести несправність у Журнал нафтових операцій"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and chief engineer of OWS status",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та старшого механіка"
+        }
+      ],
+      "name_ua": "Відмова нагрівача ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "STOP_DISCHARGE",
+        "RESTORE_HEATING",
+        "VERIFY_PPM",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "ows_monitor_failure",
+      "name_en": "15 ppm Monitor Failure ★★",
+      "difficulty": 2,
+      "description": "Bilge monitor gives false high reading. Risk of illegal discharge.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge monitor alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify fault — check monitor display, note frozen PPM reading",
+          "pts": 15,
+          "critical": false,
+          "ua": "Визначити несправність — перевірити монітор, зафіксувати заморожений показник"
+        },
+        {
+          "id": "STOP_DISCHARGE",
+          "en": "Manually switch three-way valve to recirculate — monitor cannot do it",
+          "pts": 15,
+          "critical": true,
+          "ua": "Вручну переключити на рециркуляцію — монітор несправний"
+        },
+        {
+          "id": "SWITCH_RECIRC",
+          "en": "Confirm valve is on recirculate and lock out overboard discharge",
+          "pts": 10,
+          "critical": true,
+          "ua": "Підтвердити рециркуляцію та заблокувати скидання за борт"
+        },
+        {
+          "id": "VERIFY_PPM",
+          "en": "Take manual oil content sample to verify actual PPM",
+          "pts": 10,
+          "critical": false,
+          "ua": "Взяти пробу для перевірки реального вмісту нафти"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record in Oil Record Book — monitor bypass is mandatory entry",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести у Журнал нафтових операцій — обов'язково при байпасі монітора"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge — OWS operating with failed monitor",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток — ОНВ працює з несправним монітором"
+        }
+      ],
+      "name_ua": "Відмова монітора ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "STOP_DISCHARGE",
+        "SWITCH_RECIRC",
+        "VERIFY_PPM",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "ows_disc_blockage",
+      "name_en": "Disc Stack Blockage ★★",
+      "difficulty": 2,
+      "description": "Disc stack blocked with sludge. Separation fails. PPM exceeds 15.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge high PPM alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify fault — check disc stack condition, flow rate, heater temp",
+          "pts": 15,
+          "critical": false,
+          "ua": "Визначити несправність — перевірити стан пакету дисків, витрату, температуру"
+        },
+        {
+          "id": "STOP_DISCHARGE",
+          "en": "Switch to recirculate — PPM above limit",
+          "pts": 15,
+          "critical": true,
+          "ua": "Переключити на рециркуляцію — PPM вище норми"
+        },
+        {
+          "id": "CLEAN_SEPARATOR",
+          "en": "Stop separator and clean disc stack",
+          "pts": 10,
+          "critical": false,
+          "ua": "Зупинити сепаратор та очистити пакет дисків"
+        },
+        {
+          "id": "RESTART_SYSTEM",
+          "en": "Restart OWS after cleaning and verify operation",
+          "pts": 5,
+          "critical": false,
+          "ua": "Перезапустити ОНВ після очищення та перевірити роботу"
+        },
+        {
+          "id": "VERIFY_PPM",
+          "en": "Confirm oil content below 15 PPM before diverting overboard",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися що вміст нафти нижче 15 PPM перед скиданням"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record fault and cleaning in Oil Record Book",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести несправність та очищення у Журнал нафтових операцій"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Засмічення дискового стека ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "STOP_DISCHARGE",
+        "CLEAN_SEPARATOR",
+        "RESTART_SYSTEM",
+        "VERIFY_PPM",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "status_indicators": [
+    {
+      "id": "running",
+      "label_en": "Running",
+      "label_ua": "Робота",
+      "is_fault": false
+    },
+    {
+      "id": "separator_running",
+      "label_en": "Separator",
+      "label_ua": "Сепаратор",
+      "is_fault": false
+    },
+    {
+      "id": "heater_on",
+      "label_en": "Heater",
+      "label_ua": "Нагрівач",
+      "is_fault": false
+    },
+    {
+      "id": "bilge_pump_running",
+      "label_en": "Bilge Pump",
+      "label_ua": "Льяльний насос",
+      "is_fault": false
+    },
+    {
+      "id": "three_way_valve_overboard",
+      "label_en": "Overboard",
+      "label_ua": "За борт",
+      "is_fault": false
+    },
+    {
+      "id": "monitor_functioning",
+      "label_en": "Monitor OK",
+      "label_ua": "Монітор OK",
+      "is_fault": true
+    }
+  ]
+}

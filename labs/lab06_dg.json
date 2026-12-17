@@ -1,0 +1,479 @@
+{
+  "lab_id": "lab06_dg",
+  "title_en": "Lab 06 — Diesel Generator / Blackout Recovery",
+  "title_ua": "Лаб 06 — Дизель-генератор / Відновлення після знеструмлення",
+  "module_id": "diesel_generator",
+  "gauges": [
+    {
+      "id": "frequency_hz",
+      "label": "Frequency",
+      "label_ua": "Частота",
+      "unit": "Hz",
+      "min": 50,
+      "max": 65,
+      "warn_low": 57
+    },
+    {
+      "id": "voltage_v",
+      "label": "Voltage",
+      "label_ua": "Напруга",
+      "unit": "V",
+      "min": 0,
+      "max": 500
+    },
+    {
+      "id": "load_kw",
+      "label": "Total Load",
+      "label_ua": "Навантаження",
+      "unit": "kW",
+      "min": 0,
+      "max": 500,
+      "warn_high": 450
+    },
+    {
+      "id": "dg1_rpm",
+      "label": "DG1 RPM",
+      "label_ua": "ДГ1 об/хв",
+      "unit": "RPM",
+      "min": 0,
+      "max": 800
+    },
+    {
+      "id": "dg2_rpm",
+      "label": "DG2 RPM",
+      "label_ua": "ДГ2 об/хв",
+      "unit": "RPM",
+      "min": 0,
+      "max": 800
+    },
+    {
+      "id": "dg1_load_kw",
+      "label": "DG1 Load",
+      "label_ua": "ДГ1 навант.",
+      "unit": "kW",
+      "min": 0,
+      "max": 500
+    },
+    {
+      "id": "dg2_load_kw",
+      "label": "DG2 Load",
+      "label_ua": "ДГ2 навант.",
+      "unit": "kW",
+      "min": 0,
+      "max": 500
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "dg_blackout",
+      "name_en": "Blackout Recovery ★",
+      "difficulty": 1,
+      "description": "Total blackout. All DGs offline. Emergency generator starts automatically.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge blackout alarm on MSB panel",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал блекауту"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify failed DG — check MSB panel fault indicators",
+          "pts": 10,
+          "critical": false,
+          "ua": "Визначити несправний ДГ — перевірити панель ГРЩ"
+        },
+        {
+          "id": "START_DG2",
+          "en": "Emergency-start DG2 — confirm speed rising on tachometer",
+          "pts": 15,
+          "critical": true,
+          "ua": "Аварійний запуск ДГ2"
+        },
+        {
+          "id": "SYNC_DG2",
+          "en": "Match DG2 frequency to bus using governor (synchroscope)",
+          "pts": 15,
+          "critical": false,
+          "ua": "Синхронізувати ДГ2 за допомогою синхроноскопа"
+        },
+        {
+          "id": "CLOSE_CB2",
+          "en": "Close DG2 circuit breaker when sync indicator aligned",
+          "pts": 10,
+          "critical": true,
+          "ua": "Замкнути автоматичний вимикач ДГ2"
+        },
+        {
+          "id": "TRANSFER_LOAD",
+          "en": "Transfer load from DG1 to DG2 using load sharing",
+          "pts": 10,
+          "critical": false,
+          "ua": "Перевести навантаження з ДГ1 на ДГ2"
+        },
+        {
+          "id": "OPEN_CB1",
+          "en": "Open DG1 breaker and shut down faulty generator",
+          "pts": 5,
+          "critical": false,
+          "ua": "Вимкнути автомат ДГ1"
+        },
+        {
+          "id": "RESTORE_LOAD",
+          "en": "Re-energise essential consumers in priority order",
+          "pts": 10,
+          "critical": true,
+          "ua": "Відновити живлення основних споживачів"
+        },
+        {
+          "id": "VERIFY_FREQUENCY",
+          "en": "Confirm frequency and voltage stable (50 Hz / 400 V)",
+          "pts": 5,
+          "critical": false,
+          "ua": "Підтвердити стабільність частоти та напруги"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record blackout cause and recovery time in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести у машинний журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge — power status report",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Відновлення після блекауту ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "START_DG2",
+        "SYNC_DG2",
+        "CLOSE_CB2",
+        "TRANSFER_LOAD",
+        "OPEN_CB1",
+        "RESTORE_LOAD",
+        "VERIFY_FREQUENCY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "dg_governor_fault",
+      "name_en": "Governor Fault ★★",
+      "difficulty": 2,
+      "description": "DG1 governor fails. Frequency oscillates. Load sharing lost.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge frequency deviation alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити сигнал відхилення частоти"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify DG1 governor fault — check frequency oscillation",
+          "pts": 10,
+          "critical": false,
+          "ua": "Визначити несправність регулятора ДГ1"
+        },
+        {
+          "id": "START_DG2",
+          "en": "Emergency-start DG2 — confirm speed rising on tachometer",
+          "pts": 15,
+          "critical": true,
+          "ua": "Аварійний запуск ДГ2"
+        },
+        {
+          "id": "SYNC_DG2",
+          "en": "Start DG2 and synchronise to bus",
+          "pts": 15,
+          "critical": false,
+          "ua": "Запустити ДГ2 та синхронізувати з шиною"
+        },
+        {
+          "id": "CLOSE_CB2",
+          "en": "Close DG2 breaker when synchronised",
+          "pts": 10,
+          "critical": true,
+          "ua": "Замкнути автомат ДГ2"
+        },
+        {
+          "id": "TRANSFER_LOAD",
+          "en": "Transfer load to DG2 — reduce DG1 load to zero",
+          "pts": 10,
+          "critical": false,
+          "ua": "Перевести навантаження на ДГ2"
+        },
+        {
+          "id": "OPEN_CB1",
+          "en": "Open DG1 breaker — remove faulty generator from bus",
+          "pts": 5,
+          "critical": false,
+          "ua": "Вимкнути автомат ДГ1"
+        },
+        {
+          "id": "VERIFY_FREQUENCY",
+          "en": "Confirm frequency stable on DG2 alone",
+          "pts": 5,
+          "critical": false,
+          "ua": "Підтвердити стабільність частоти на ДГ2"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record governor failure in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести несправність регулятора у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Несправність регулятора ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "SYNC_DG2",
+        "CLOSE_CB2",
+        "TRANSFER_LOAD",
+        "OPEN_CB1",
+        "VERIFY_FREQUENCY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "dg_overload",
+      "name_en": "Generator Overload ★★",
+      "difficulty": 2,
+      "description": "Bus load exceeds DG rating. Frequency falls. Overload relay about to trip.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge overload alarm — low frequency indicator",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити сигнал перевантаження"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check bus load, identify excessive consumers",
+          "pts": 10,
+          "critical": false,
+          "ua": "Перевірити навантаження на шині"
+        },
+        {
+          "id": "START_DG2",
+          "en": "Start DG2 and parallel to bus immediately",
+          "pts": 15,
+          "critical": true,
+          "ua": "Запустити ДГ2 та підключити до шини"
+        },
+        {
+          "id": "SYNC_DG2",
+          "en": "Synchronise DG2 before closing breaker",
+          "pts": 10,
+          "critical": false,
+          "ua": "Синхронізувати ДГ2"
+        },
+        {
+          "id": "CLOSE_CB2",
+          "en": "Close DG2 breaker to share load",
+          "pts": 10,
+          "critical": false,
+          "ua": "Замкнути автомат ДГ2"
+        },
+        {
+          "id": "TRANSFER_LOAD",
+          "en": "Balance load equally between both generators",
+          "pts": 10,
+          "critical": false,
+          "ua": "Збалансувати навантаження між ДГ"
+        },
+        {
+          "id": "VERIFY_FREQUENCY",
+          "en": "Confirm frequency restores to 50 ± 0.5 Hz",
+          "pts": 5,
+          "critical": false,
+          "ua": "Підтвердити стабілізацію частоти"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record overload event in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести подію у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Перевантаження ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "START_DG2",
+        "SYNC_DG2",
+        "CLOSE_CB2",
+        "TRANSFER_LOAD",
+        "VERIFY_FREQUENCY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "dg1",
+        "x": 15,
+        "y": 30,
+        "type": "engine",
+        "label": "DG1"
+      },
+      {
+        "id": "dg2",
+        "x": 15,
+        "y": 70,
+        "type": "engine",
+        "label": "DG2"
+      },
+      {
+        "id": "cb1",
+        "x": 40,
+        "y": 30,
+        "type": "breaker",
+        "label": "CB1"
+      },
+      {
+        "id": "cb2",
+        "x": 40,
+        "y": 70,
+        "type": "breaker",
+        "label": "CB2"
+      },
+      {
+        "id": "bus",
+        "x": 60,
+        "y": 50,
+        "type": "busbar",
+        "label": "MSB Bus"
+      },
+      {
+        "id": "load",
+        "x": 85,
+        "y": 50,
+        "type": "load",
+        "label": "Ship Load"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "dg1",
+        "to": "cb1",
+        "type": "power"
+      },
+      {
+        "from": "cb1",
+        "to": "bus",
+        "type": "power"
+      },
+      {
+        "from": "dg2",
+        "to": "cb2",
+        "type": "power"
+      },
+      {
+        "from": "cb2",
+        "to": "bus",
+        "type": "power"
+      },
+      {
+        "from": "bus",
+        "to": "load",
+        "type": "power"
+      }
+    ],
+    "node_states": {
+      "dg1": {
+        "state_key": "dg1_running",
+        "mode": "bool"
+      },
+      "dg2": {
+        "state_key": "dg2_running",
+        "mode": "bool"
+      },
+      "cb1": {
+        "state_key": "dg1_running",
+        "mode": "bool"
+      },
+      "cb2": {
+        "state_key": "dg2_running",
+        "mode": "bool"
+      },
+      "bus": {
+        "state_key": "bus_live",
+        "mode": "bool"
+      },
+      "load": {
+        "state_key": "load_kw",
+        "mode": "value"
+      }
+    },
+    "flow_key": "bus_live",
+    "flow_threshold": 0.5
+  },
+  "status_indicators": [
+    {
+      "id": "dg1_running",
+      "label_en": "DG1 Running",
+      "label_ua": "ДГ1 Робота",
+      "is_fault": false
+    },
+    {
+      "id": "dg2_running",
+      "label_en": "DG2 Running",
+      "label_ua": "ДГ2 Робота",
+      "is_fault": false
+    },
+    {
+      "id": "bus_live",
+      "label_en": "Bus Live",
+      "label_ua": "Шина жива",
+      "is_fault": false
+    },
+    {
+      "id": "blackout",
+      "label_en": "Blackout",
+      "label_ua": "Блекаут",
+      "is_fault": true
+    },
+    {
+      "id": "dg1_governor_fault",
+      "label_en": "Gov. Fault",
+      "label_ua": "Рег. нес.",
+      "is_fault": true
+    },
+    {
+      "id": "dg2_sync_ready",
+      "label_en": "DG2 Sync RDY",
+      "label_ua": "ДГ2 Синхр.",
+      "is_fault": false
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "lab_id": "lab04_refrig",
+  "title_en": "Lab 04 — Refrigeration Plant",
+  "title_ua": "Лаб 04 — Холодильна установка",
+  "module_id": "refrigeration",
+  "gauges": [
+    {
+      "id": "suction_pressure_bar",
+      "label": "Suction Press",
+      "label_ua": "Тиск всмокт.",
+      "unit": "bar",
+      "min": 0,
+      "max": 5,
+      "warn_low": 1.5
+    },
+    {
+      "id": "condenser_pressure_bar",
+      "label": "Head Press",
+      "label_ua": "Тиск нагніт.",
+      "unit": "bar",
+      "min": 0,
+      "max": 22,
+      "warn_high": 18
+    },
+    {
+      "id": "discharge_temp_c",
+      "label": "Discharge Temp",
+      "label_ua": "Темп. нагніт.",
+      "unit": "°C",
+      "min": 0,
+      "max": 175,
+      "warn_high": 120,
+      "crit_high": 140
+    },
+    {
+      "id": "evap_temp_c",
+      "label": "Evap Temp",
+      "label_ua": "Темп. випарн.",
+      "unit": "°C",
+      "min": -15,
+      "max": 10
+    },
+    {
+      "id": "cooling_kw",
+      "label": "Cooling Output",
+      "label_ua": "Холодопрод.",
+      "unit": "kW",
+      "min": 0,
+      "max": 60
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "refrig_leak",
+      "name_en": "Refrigerant Leak ★",
+      "difficulty": 1,
+      "description": "Refrigerant leaks from system. Charge falls. Suction pressure drops.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge low suction pressure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити сигнал низького тиску всмоктування"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check suction/discharge pressures, refrigerant charge level",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити тиски, рівень заряду холодоагенту"
+        },
+        {
+          "id": "STOP_COMPRESSOR",
+          "en": "Stop compressor to prevent damage from low charge",
+          "pts": 15,
+          "critical": true,
+          "ua": "Зупинити компресор"
+        },
+        {
+          "id": "ISOLATE_LEAK",
+          "en": "Isolate leaking section and check pipe joints",
+          "pts": 10,
+          "critical": false,
+          "ua": "Ізолювати ділянку витоку та перевірити з'єднання"
+        },
+        {
+          "id": "VERIFY_PRESSURES",
+          "en": "Confirm suction and discharge pressures normal after restart",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити нормальні тиски після перезапуску"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record refrigerant loss in log book",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести втрату холодоагенту у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge of reefer status",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Витік холодоагенту ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "STOP_COMPRESSOR",
+        "ISOLATE_LEAK",
+        "VERIFY_PRESSURES",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "refrig_condenser_fouling",
+      "name_en": "Condenser Fouling ★★",
+      "difficulty": 2,
+      "description": "Fouled condenser tubes. Head pressure rises above 18 bar alarm. Increase SW cooling flow before discharge temperature reaches SCRAM limit.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge high head pressure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити сигнал високого тиску нагнітання"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check condenser SW flow, tube condition, head pressure trend",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити потік ЗВ через конденсатор"
+        },
+        {
+          "id": "INCREASE_COOLING",
+          "en": "Increase SW cooling flow to condenser / clean strainer",
+          "pts": 10,
+          "critical": false,
+          "ua": "Збільшити потік охолоджуючої морської води"
+        },
+        {
+          "id": "VERIFY_PRESSURES",
+          "en": "Confirm head pressure returns below 16 bar",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити зниження тиску нагнітання нижче 16 бар"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record condenser fouling in maintenance log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести забруднення конденсатора у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Забруднення конденсатора ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "INCREASE_COOLING",
+        "VERIFY_PRESSURES",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "refrig_compressor_trip",
+      "name_en": "Compressor Trip ★★",
+      "difficulty": 2,
+      "description": "Compressor trips on high pressure cutout. Investigate and restore cooling before cargo hold temps rise.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge compressor trip alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити сигнал зупинки компресора"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check discharge temp, suction pressure, condenser condition",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити температуру, тиски, конденсатор"
+        },
+        {
+          "id": "CHECK_CONDENSER",
+          "en": "Inspect condenser SW flow and tube condition",
+          "pts": 10,
+          "critical": false,
+          "ua": "Перевірити потік ЗВ та стан трубок конденсатора"
+        },
+        {
+          "id": "INCREASE_COOLING",
+          "en": "Increase SW cooling flow to reduce head pressure",
+          "pts": 10,
+          "critical": false,
+          "ua": "Збільшити потік охолоджуючої води"
+        },
+        {
+          "id": "RESTART_COMPRESSOR",
+          "en": "Reset HP cutout and restart compressor carefully",
+          "pts": 10,
+          "critical": false,
+          "ua": "Скинути відсічку та перезапустити компресор"
+        },
+        {
+          "id": "VERIFY_PRESSURES",
+          "en": "Confirm suction and discharge pressures normal",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити нормальні тиски"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record trip cause in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести причину у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge of reefer status",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Зупинка компресора ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "CHECK_CONDENSER",
+        "INCREASE_COOLING",
+        "RESTART_COMPRESSOR",
+        "VERIFY_PRESSURES",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "comp",
+        "x": 15,
+        "y": 45,
+        "type": "pump",
+        "label": "Compressor"
+      },
+      {
+        "id": "cond",
+        "x": 45,
+        "y": 25,
+        "type": "cooler",
+        "label": "Condenser"
+      },
+      {
+        "id": "exp",
+        "x": 70,
+        "y": 45,
+        "type": "valve",
+        "label": "Exp. Valve"
+      },
+      {
+        "id": "evap",
+        "x": 45,
+        "y": 70,
+        "type": "cooler",
+        "label": "Evaporator"
+      },
+      {
+        "id": "sw",
+        "x": 45,
+        "y": 5,
+        "type": "pump",
+        "label": "SW Cooling"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "comp",
+        "to": "cond"
+      },
+      {
+        "from": "cond",
+        "to": "exp"
+      },
+      {
+        "from": "exp",
+        "to": "evap"
+      },
+      {
+        "from": "evap",
+        "to": "comp"
+      },
+      {
+        "from": "sw",
+        "to": "cond",
+        "type": "signal"
+      }
+    ],
+    "node_states": {
+      "comp": {
+        "state_key": "compressor_running",
+        "mode": "bool"
+      },
+      "cond": {
+        "state_key": "condenser_pressure_bar",
+        "mode": "value"
+      },
+      "exp": {
+        "type": "source"
+      },
+      "evap": {
+        "state_key": "evap_temp_c",
+        "mode": "value"
+      },
+      "sw": {
+        "type": "source"
+      }
+    },
+    "flow_key": "compressor_running",
+    "flow_threshold": 0.5
+  },
+  "status_indicators": [
+    {
+      "id": "compressor_running",
+      "label_en": "Compressor",
+      "label_ua": "Компресор",
+      "is_fault": false
+    }
+  ]
+}
