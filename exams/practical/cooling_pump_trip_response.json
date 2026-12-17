@@ -1,0 +1,10 @@
+{
+  "id": "cooling_pump_trip_response",
+  "title_en": "Cooling System Pump Trip Practical",
+  "title_ua": "Практичний іспит: зупинка насоса системи охолодження",
+  "module_id": "cooling_system",
+  "scenario_id": "csf_pump_trip",
+  "time_limit_s": 600,
+  "pass_score_pct": 75,
+  "steps_required": ["ACK_ALARM", "START_PUMP2", "VERIFY_TEMPS"]
+}

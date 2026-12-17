@@ -1,0 +1,393 @@
+{
+  "lab_id": "lab03_fwg",
+  "title_en": "Lab 03 — Fresh Water Generator",
+  "title_ua": "Лаб 03 — Опріснювальна установка",
+  "module_id": "fw_generator",
+  "gauges": [
+    {
+      "id": "vacuum_mbar",
+      "label": "Vacuum",
+      "label_ua": "Вакуум",
+      "unit": "mbar",
+      "min": 0,
+      "max": 1100,
+      "warn_high": 200
+    },
+    {
+      "id": "salinity_ppm",
+      "label": "Salinity",
+      "label_ua": "Солоність",
+      "unit": "PPM",
+      "min": 0,
+      "max": 30,
+      "warn_high": 10,
+      "crit_high": 25
+    },
+    {
+      "id": "production_rate_lh",
+      "label": "Production",
+      "label_ua": "Продуктивність",
+      "unit": "L/h",
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "jacket_water_temp_c",
+      "label": "JW Temp",
+      "label_ua": "Темп. ОВ",
+      "unit": "°C",
+      "min": 40,
+      "max": 90
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "jw",
+        "x": 5,
+        "y": 40,
+        "type": "engine",
+        "label": "JW In (70°C)"
+      },
+      {
+        "id": "evap",
+        "x": 30,
+        "y": 40,
+        "type": "separator",
+        "label": "Evaporator"
+      },
+      {
+        "id": "cond",
+        "x": 55,
+        "y": 40,
+        "type": "cooler",
+        "label": "Condenser"
+      },
+      {
+        "id": "ejector",
+        "x": 30,
+        "y": 80,
+        "type": "pump",
+        "label": "Ejector"
+      },
+      {
+        "id": "sal",
+        "x": 75,
+        "y": 40,
+        "type": "sensor",
+        "label": "Salinity Mon"
+      },
+      {
+        "id": "fw",
+        "x": 92,
+        "y": 30,
+        "type": "tank",
+        "label": "FW Tank"
+      },
+      {
+        "id": "bilge",
+        "x": 92,
+        "y": 55,
+        "type": "tank",
+        "label": "Bilge"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "jw",
+        "to": "evap"
+      },
+      {
+        "from": "evap",
+        "to": "cond"
+      },
+      {
+        "from": "ejector",
+        "to": "evap",
+        "type": "signal"
+      },
+      {
+        "from": "cond",
+        "to": "sal"
+      },
+      {
+        "from": "sal",
+        "to": "fw"
+      },
+      {
+        "from": "sal",
+        "to": "bilge",
+        "type": "return"
+      }
+    ],
+    "node_states": {
+      "jw": {
+        "type": "source"
+      },
+      "evap": {
+        "state_key": "running",
+        "mode": "bool"
+      },
+      "cond": {
+        "state_key": "running",
+        "mode": "bool"
+      },
+      "ejector": {
+        "state_key": "ejector_running",
+        "mode": "bool"
+      },
+      "sal": {
+        "state_key": "salinity_ppm",
+        "mode": "value",
+        "warn": 10,
+        "crit": 25
+      },
+      "fw": {
+        "type": "source"
+      },
+      "bilge": {
+        "type": "source"
+      }
+    },
+    "flow_key": "production_rate_lh",
+    "flow_threshold": 100
+  },
+  "scenarios": [
+    {
+      "id": "fwg_ejector_failure",
+      "name_en": "Ejector Pump Failure ★",
+      "difficulty": 1,
+      "description": "Ejector pump fails. Vacuum drops. Evaporation stops. Production = 0.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge low vacuum alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал низького вакууму"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check vacuum gauge, ejector pump status, production meter",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити вакуум, ежекторний насос, продуктивність"
+        },
+        {
+          "id": "STOP_PRODUCTION",
+          "en": "Stop FW production and divert output to bilge",
+          "pts": 10,
+          "critical": true,
+          "ua": "Зупинити виробництво ПВ та направити в льяло"
+        },
+        {
+          "id": "RESTORE_EJECTOR",
+          "en": "Start standby ejector pump and verify vacuum builds",
+          "pts": 15,
+          "critical": false,
+          "ua": "Запустити резервний ежекторний насос"
+        },
+        {
+          "id": "RESTART_PRODUCTION",
+          "en": "Restart production after correcting the fault.",
+          "ua": "Відновіть виробництво після усунення несправності.",
+          "pts": 10,
+          "critical": false
+        },
+        {
+          "id": "VERIFY_SALINITY",
+          "en": "Verify that distillate below 5 ppm is reaching the fresh-water tank.",
+          "pts": 15,
+          "critical": false,
+          "ua": "Підтвердьте надходження дистиляту з солоністю нижче 5 ppm до танка прісної води."
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести несправність у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Відмова ежекторного насоса ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "STOP_PRODUCTION",
+        "RESTORE_EJECTOR",
+        "VERIFY_SALINITY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "fwg_tube_leak",
+      "name_en": "Evaporator Tube Leak ★★",
+      "difficulty": 2,
+      "description": "Hairline crack in tube bundle. Seawater ingress. Salinity exceeds limit.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge high salinity alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал підвищеної солоності"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check salinity, production rate, tube condition",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити солоність, продуктивність, стан трубок"
+        },
+        {
+          "id": "STOP_PRODUCTION",
+          "en": "Stop FW production immediately — contaminated water risk",
+          "pts": 10,
+          "critical": true,
+          "ua": "Негайно зупинити виробництво ПВ"
+        },
+        {
+          "id": "CHECK_TUBES",
+          "en": "Inspect and clean evaporator tube bundle",
+          "pts": 10,
+          "critical": false,
+          "ua": "Перевірити та очистити трубний пучок"
+        },
+        {
+          "id": "RESTART_PRODUCTION",
+          "en": "Restart production after correcting the fault.",
+          "ua": "Відновіть виробництво після усунення несправності.",
+          "pts": 10,
+          "critical": false
+        },
+        {
+          "id": "VERIFY_SALINITY",
+          "en": "Verify that distillate below 5 ppm is reaching the fresh-water tank.",
+          "pts": 15,
+          "critical": false,
+          "ua": "Підтвердьте надходження дистиляту з солоністю нижче 5 ppm до танка прісної води."
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record tube defect in maintenance log",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести дефект трубки у журнал обслуговування"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge — FW production interrupted",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Витік трубок випарника ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "STOP_PRODUCTION",
+        "CHECK_TUBES",
+        "VERIFY_SALINITY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "fwg_jw_temp_drop",
+      "name_en": "JW Temperature Drop ★★",
+      "difficulty": 2,
+      "description": "JW supply temperature falls below 65°C. Insufficient heat. Production falls.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge low production alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал низької продуктивності"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check JW temperature, cooling system, production rate",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити температуру ОО, систему охолодження, продуктивність"
+        },
+        {
+          "id": "STOP_PRODUCTION",
+          "en": "Stop FW production — insufficient heat for evaporation",
+          "pts": 10,
+          "critical": true,
+          "ua": "Зупинити виробництво ПВ"
+        },
+        {
+          "id": "INCREASE_JW",
+          "en": "Restore jacket water temperature above 65°C",
+          "pts": 10,
+          "critical": false,
+          "ua": "Відновити температуру охолоджувальної води вище 65°C"
+        },
+        {
+          "id": "RESTART_PRODUCTION",
+          "en": "Restart production after correcting the fault.",
+          "ua": "Відновіть виробництво після усунення несправності.",
+          "pts": 10,
+          "critical": false
+        },
+        {
+          "id": "VERIFY_SALINITY",
+          "en": "Verify that distillate below 5 ppm is reaching the fresh-water tank.",
+          "pts": 15,
+          "critical": false,
+          "ua": "Підтвердьте надходження дистиляту з солоністю нижче 5 ppm до танка прісної води."
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record JW temp event in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести подію у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Падіння температури охолоджуючої води ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "STOP_PRODUCTION",
+        "INCREASE_JW",
+        "VERIFY_SALINITY",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "status_indicators": [
+    {
+      "id": "running",
+      "label_en": "FWG Running",
+      "label_ua": "ОУ працює",
+      "is_fault": false
+    },
+    {
+      "id": "ejector_running",
+      "label_en": "Ejector",
+      "label_ua": "Ежектор",
+      "is_fault": false
+    }
+  ]
+}

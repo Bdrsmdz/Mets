@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>METS 2.3 - Auto Demo Walkthrough</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0a1018;color:#c0d0e0;height:100vh;display:flex;flex-direction:column}
+#topBar{background:#0d1520;padding:8px 16px;display:flex;align-items:center;gap:12px;border-bottom:2px solid #1a3050;flex-shrink:0}
+#topBar h1{font-size:1em;color:#06b6d4;letter-spacing:2px;font-family:monospace}
+.btn{padding:8px 20px;border:2px solid #06b6d4;background:#0a2030;color:#06b6d4;border-radius:4px;cursor:pointer;font-size:.9em;font-weight:700;font-family:monospace;letter-spacing:1px;transition:all .15s}
+.btn:hover{background:#0d3050;color:#fff}
+.btn.red{border-color:#ef4444;color:#ef4444;background:#1a0a0a}
+.btn.red:hover{background:#2a1010}
+.btn.green{border-color:#22c55e;color:#22c55e;background:#0a1a0a}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+select{padding:6px 10px;background:#0d1a2a;color:#c0d0e0;border:1px solid #1a3050;border-radius:3px;font-size:.85em}
+#mainFrame{flex:1;border:none;width:100%}
+#subtitleBar{position:fixed;bottom:0;left:0;right:0;z-index:9999;pointer-events:none}
+#subtitle{background:rgba(0,0,0,.85);color:#fff;font-size:1.15em;padding:14px 24px;text-align:center;line-height:1.5;min-height:60px;border-top:2px solid #06b6d4;font-family:'Segoe UI',sans-serif;display:none}
+#subtitle.visible{display:block}
+#progress{height:4px;background:#1a2a3a;position:fixed;bottom:58px;left:0;right:0;z-index:9998}
+#progressFill{height:100%;background:#06b6d4;width:0%;transition:width .5s}
+#labIndicator{position:fixed;top:50px;right:16px;background:rgba(0,0,0,.8);border:1px solid #06b6d4;padding:8px 14px;border-radius:4px;font-family:monospace;font-size:.8em;color:#06b6d4;z-index:9998;display:none}
+#labIndicator.visible{display:block}
+#log{position:fixed;top:50px;left:10px;width:320px;max-height:calc(100vh - 120px);overflow-y:auto;background:rgba(0,0,0,.75);border:1px solid #1a3050;border-radius:4px;padding:8px;font-family:monospace;font-size:.7em;color:#5a7a8a;z-index:9998;display:none}
+#log.visible{display:block}
+.log-entry{padding:2px 0;border-bottom:1px solid #0a1a2a}
+.log-cmd{color:#06b6d4}.log-narr{color:#22c55e}.log-wait{color:#5a6a7a}
+</style>
+</head>
+<body>
+
+<div id="topBar">
+  <h1>⚓ METS AUTO-DEMO</h1>
+  <select id="langSelect">
+    <option value="en">English narration</option>
+    <option value="ua">Українська (subtitle only)</option>
+  </select>
+  <select id="speedSelect">
+    <option value="1">Normal speed</option>
+    <option value="0.7">Fast (0.7x pauses)</option>
+    <option value="1.5">Slow (1.5x pauses)</option>
+  </select>
+  <button class="btn green" id="btnStart" onclick="startDemo()">▶ START DEMO</button>
+  <button class="btn red" id="btnStop" onclick="stopDemo()" disabled>■ STOP</button>
+  <button class="btn" onclick="document.getElementById('log').classList.toggle('visible')">LOG</button>
+  <span style="flex:1"></span>
+  <span id="statusDot" style="color:#ef4444">● DISCONNECTED</span>
+</div>
+
+<iframe id="mainFrame" src="/"></iframe>
+
+<div id="labIndicator"></div>
+<div id="log"></div>
+<div id="progress"><div id="progressFill"></div></div>
+<div id="subtitleBar"><div id="subtitle"></div></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════
+const simulator = () => document.getElementById('mainFrame').contentWindow;
+
+// ═══════════════════════════════════════════════════════
+//  LAB SCRIPTS — narration + actions for each lab
+// ═══════════════════════════════════════════════════════
+const LABS = [
+  {
+    id: "oily_water_separator", num: 1,
+    title_en: "Oily Water Separator", title_ua: "Сепаратор нафтовмісних вод",
+    fault: "ows_heater_failure",
+    intro_en: "Lab 1: Oily Water Separator. This system separates oil from bilge water before overboard discharge. MARPOL requires oil content below 15 parts per million. The system includes a bilge pump, steam heater, disc stack separator, 15 ppm monitor, and three-way valve.",
+    intro_ua: "Лабораторна 1: Сепаратор нафтовмісних вод. Ця система відокремлює нафту від льяльної води перед скиданням за борт. MARPOL вимагає вміст нафти менше 15 частин на мільйон.",
+    fault_en: "Now injecting fault: HEATER FAILURE. The steam heater has failed. Watch the heater temperature drop and oil content PPM rise. The student must acknowledge the alarm, identify the fault, and restore the heater.",
+    fault_ua: "Вводимо несправність: ВІДМОВА НАГРІВАЧА. Парова нагрівальна спіраль відмовила. Спостерігайте як падає температура і зростає вміст нафти.",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Step 1: Acknowledge the alarm. Press ACK or SPACE key.", narr_ua:"Крок 1: Підтвердити аварійний сигнал."},
+      {cmd:"identify_fault", delay:4, narr_en:"Step 2: Identify the fault. Check heater temperature — it's dropping. The heater LED is OFF.", narr_ua:"Крок 2: Визначити несправність. Перевірте температуру нагрівача."},
+      {cmd:"switch_recirculate", delay:3, narr_en:"Safety step: Switch to recirculation while PPM is high.", narr_ua:"Крок безпеки: перемкнути на рециркуляцію поки PPM високий."},
+      {cmd:"restore_heater", delay:4, narr_en:"Step 3: Restore the heater. Switch to standby steam supply.", narr_ua:"Крок 3: Відновити нагрівач. Перемкнути на резервний пар."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Step: Log the fault in the machinery log book.", narr_ua:"Крок: Записати несправність у машинний журнал."},
+      {cmd:"notify_bridge", delay:3, narr_en:"Final step: Notify the bridge about the incident.", narr_ua:"Останній крок: Повідомити місток."},
+    ]
+  },
+  {
+    id: "boiler", num: 2,
+    title_en: "Auxiliary Boiler", title_ua: "Допоміжний котел",
+    fault: "boiler_flame_failure",
+    intro_en: "Lab 2: Auxiliary Boiler. The AQ-10 auxiliary boiler provides steam for heating, fuel treatment, and domestic use. Key parameters: steam pressure 7 bar nominal, water level 60%, flue gas temperature.",
+    intro_ua: "Лабораторна 2: Допоміжний котел AQ-10. Котел забезпечує парою для нагріву, обробки палива та побутових потреб.",
+    fault_en: "Injecting fault: FLAME FAILURE. The burner has tripped. Watch steam pressure drop and flame indicator go OFF. The student must secure fuel, purge the furnace, and relight.",
+    fault_ua: "Несправність: ВІДМОВА ПОЛУМ'Я. Горілка зупинилась. Тиск пари падає.",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Acknowledge the flame failure alarm.", narr_ua:"Підтвердити аларм."},
+      {cmd:"identify_fault", delay:3, narr_en:"Identify: flame is OFF, steam pressure dropping.", narr_ua:"Визначити: полум'я погасло, тиск падає."},
+      {cmd:"secure_fuel", delay:3, narr_en:"CRITICAL: Secure fuel valve immediately!", narr_ua:"КРИТИЧНО: Перекрити паливний клапан!"},
+      {cmd:"purge_furnace", delay:2, narr_en:"Start the furnace purge and wait for the simulated 30-second cycle.", narr_ua:"Запустіть продувку і дочекайтеся завершення 30-секундного циклу тренажера."},
+      {cmd:"relight_burner", delay:4, narr_en:"Relight the burner. Watch flame indicator come ON.", narr_ua:"Запалити горілку. Спостерігайте за індикатором."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault entry.", narr_ua:"Записати в журнал."},
+      {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge.", narr_ua:"Повідомити місток."},
+    ]
+  },
+  {
+    id: "fw_generator", num: 3,
+    title_en: "Fresh Water Generator", title_ua: "Опріснювальна установка",
+    fault: "fwg_ejector_failure",
+    intro_en: "Lab 3: Fresh Water Generator. The Alfa Laval JWP-26-C uses jacket water heat to evaporate seawater under vacuum. Nominal production: 26 tons per day. Key: vacuum 93%, salinity below 5 ppm.",
+    intro_ua: "Лабораторна 3: Опріснювач. Alfa Laval JWP-26-C використовує тепло охолоджувальної води для випаровування морської води під вакуумом.",
+    fault_en: "Injecting: EJECTOR PUMP FAILURE. Vacuum is lost. Production stops. Salinity may rise.",
+    fault_ua: "Несправність: ВІДМОВА ЕЖЕКТОРНОГО НАСОСА. Вакуум втрачено.",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Acknowledge vacuum loss alarm.", narr_ua:"Підтвердити аларм."},
+      {cmd:"identify_fault", delay:3, narr_en:"Check vacuum gauge — it's rising above 100 mbar.", narr_ua:"Перевірити вакуумметр."},
+      {cmd:"stop_production", delay:3, narr_en:"Stop FW production to prevent contamination.", narr_ua:"Зупинити виробництво прісної води."},
+      {cmd:"restore_ejector", delay:4, narr_en:"Start the standby ejector pump.", narr_ua:"Запустити резервний ежекторний насос."},
+      {cmd:"start_production", delay:3, narr_en:"Restart fresh-water production.", narr_ua:"Відновіть виробництво прісної води."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
+      {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge.", narr_ua:"Повідомити."},
+    ]
+  },
+  {
+    id: "refrigeration", num: 4,
+    title_en: "Refrigeration Plant", title_ua: "Холодильна установка",
+    fault: "refrig_leak",
+    intro_en: "Lab 4: Refrigeration Plant. This system cools provision stores and air conditioning. Key parameters: suction pressure, head pressure, discharge temperature, and cooling output in kilowatts.",
+    intro_ua: "Лабораторна 4: Холодильна установка. Система охолоджує провізійні комори та кондиціонування.",
+    fault_en: "Injecting: REFRIGERANT LEAK. Charge is dropping. Suction pressure falls, discharge temperature rises.",
+    fault_ua: "Несправність: ВИТІК ХОЛОДОАГЕНТУ. Заряд падає.",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Acknowledge low charge alarm.", narr_ua:"Підтвердити аларм."},
+      {cmd:"identify_fault", delay:3, narr_en:"Check suction pressure — dropping. Charge level falling.", narr_ua:"Перевірити тиск всмоктування."},
+      {cmd:"stop_compressor", delay:3, narr_en:"Stop compressor to prevent damage.", narr_ua:"Зупинити компресор."},
+      {cmd:"isolate_leak", delay:4, narr_en:"Isolate the leak section.", narr_ua:"Ізолювати ділянку витоку."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
+      {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge.", narr_ua:"Повідомити."},
+    ]
+  },
+  {
+    id: "hydrophore", num: 5,
+    title_en: "Hydrophore System", title_ua: "Гідрофорна система",
+    fault: "hydro_pump_fail",
+    intro_en: "Lab 5: Hydrophore System. Provides pressurized fresh water to the ship. The tank uses an air cushion to maintain pressure between pump cycles. Normal: 3-4 bar, level 60%.",
+    intro_ua: "Лабораторна 5: Гідрофорна система. Забезпечує судно прісною водою під тиском.",
+    fault_en: "Injecting: PUMP 1 FAILURE. Pressure will drop. Air cushion depletes.",
+    fault_ua: "Несправність: ВІДМОВА НАСОСА 1. Тиск падає.",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Acknowledge pump fault alarm.", narr_ua:"Підтвердити аларм."},
+      {cmd:"identify_fault", delay:3, narr_en:"Pump 1 has tripped. Pressure dropping.", narr_ua:"Насос 1 відмовив."},
+      {action:"start_pump", args:[2], delay:4, narr_en:"Start standby Pump 2.", narr_ua:"Запустити резервний насос 2."},
+      {cmd:"recharge_air", delay:3, narr_en:"Recharge air cushion in the tank.", narr_ua:"Поповнити повітряну подушку."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
+      {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge.", narr_ua:"Повідомити."},
+    ]
+  },
+  {
+    id: "diesel_generator", num: 6,
+    title_en: "Diesel Generator & Power Plant", title_ua: "Дизель-генератор та електростанція",
+    fault: "dg_blackout",
+    intro_en: "Lab 6: Diesel Generator. The ship's electrical power plant with two diesel generators. Normal: 50 Hz, 400V, load sharing. This is the most critical system — blackout means total power loss.",
+    intro_ua: "Лабораторна 6: Дизель-генератор. Суднова електростанція з двома ДГ. Блекаут означає повну втрату електропостачання.",
+    fault_en: "Injecting blackout. Restore power using standby DG2.",
+    fault_ua: "Несправність: БЛЕКАУТ! Обидва генератори зупинились. Повна втрата живлення.",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Acknowledge blackout alarm.", narr_ua:"Підтвердити аларм."},
+      {cmd:"identify_fault", delay:3, narr_en:"Total blackout. Bus voltage zero. Both DGs stopped.", narr_ua:"Повний блекаут. Напруга нуль."},
+      {action:"start_dg", args:[2], waitFor:"dg2_sync_ready", narr_en:"Start DG2 and wait for the ready indication.", narr_ua:"Запустіть ДГ2 і дочекайтеся індикації готовності."},
+      {cmd:"sync_dg2", delay:2, narr_en:"Confirm DG2 readiness for the dead bus.", narr_ua:"Підтвердьте готовність ДГ2 до підключення."},
+      {action:"close_breaker", args:[2], delay:4, narr_en:"Close breaker CB2.", narr_ua:"Замкніть вимикач CB2."},
+      {cmd:"transfer_load", delay:3, narr_en:"Transfer the load to DG2 in the model.", narr_ua:"Перенесіть навантаження на ДГ2 у тренажері."},
+      {action:"open_breaker", args:[1], delay:3, narr_en:"Confirm CB1 open.", narr_ua:"Підтвердьте розімкнений стан CB1."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the blackout event.", narr_ua:"Записати блекаут."},
+      {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge — power restored.", narr_ua:"Повідомити місток."},
+    ]
+  },
+  {
+    id: "fuel_separator", num: 7,
+    title_en: "Fuel Oil Separator", title_ua: "Паливний сепаратор",
+    fault: "fsep_heater",
+    intro_en: "Lab 7: Fuel Oil Separator. The Alfa Laval purifier cleans heavy fuel oil. Bowl speed 7500 RPM, fuel heated to 98°C for optimal separation.",
+    intro_ua: "Лабораторна 7: Паливний сепаратор. Очищення важкого палива.",
+    fault_en: "Injecting: HEATER FAILURE. Fuel temperature drops. Separation efficiency decreases.",
+    fault_ua: "Несправність: ВІДМОВА НАГРІВАЧА. Температура палива падає.",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Acknowledge heater fault.", narr_ua:"Підтвердити."},
+      {cmd:"identify_fault", delay:3, narr_en:"Fuel temperature dropping below optimal.", narr_ua:"Температура падає."},
+      {cmd:"restore_heating", delay:4, narr_en:"Switch to standby heater.", narr_ua:"Перемкнути на резервний нагрівач."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
+      {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge.", narr_ua:"Повідомити."},
+    ]
+  },
+  {
+    id: "steering_gear", num: 8,
+    title_en: "Steering Gear", title_ua: "Рульовий пристрій",
+    fault: "steer_pump_fail",
+    intro_en: "Lab 8: Steering Gear. Electro-hydraulic steering with two pump units. SOLAS requires the rudder to move 35 degrees port to 30 degrees starboard in 28 seconds.",
+    intro_ua: "Лабораторна 8: Рульовий пристрій. Електрогідравлічне керування з двома насосними агрегатами.",
+    fault_en: "Injecting: HYDRAULIC PUMP FAILURE. Rudder response lost. This is a SOLAS emergency!",
+    fault_ua: "Несправність: ВІДМОВА ГІДРАВЛІЧНОГО НАСОСА. Кермо не реагує!",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:2, narr_en:"Acknowledge immediately!", narr_ua:"Підтвердити негайно!"},
+      {cmd:"notify_bridge", delay:2, narr_en:"CRITICAL: Notify bridge FIRST — helm not responding!", narr_ua:"КРИТИЧНО: Повідомити місток — кермо не працює!"},
+      {cmd:"identify_fault", delay:3, narr_en:"Pump 1 tripped. Low hydraulic pressure.", narr_ua:"Насос 1 відмовив."},
+      {action:"start_pump", args:[2], delay:4, narr_en:"Start standby pump unit 2.", narr_ua:"Запустити резервний насос 2."},
+      {action:"set_rudder_order", args:[15], delay:4, narr_en:"Command a rudder movement to verify steering.", narr_ua:"Задайте зміну кута керма, щоб перевірити його реакцію."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
+    ]
+  },
+  {
+    id: "fuel_conditioning", num: 9,
+    title_en: "Fuel Conditioning Module", title_ua: "Модуль підготовки палива",
+    fault: "fcm_heater",
+    intro_en: "Lab 9: Fuel Conditioning Module. The Alfa Laval FCM One maintains fuel viscosity at 8-15 cSt for the main engine. Heater failure causes viscosity to spike.",
+    intro_ua: "Лабораторна 9: Модуль підготовки палива. Підтримує в'язкість 8-15 сСт для головного двигуна.",
+    fault_en: "Injecting: HEATER FAILURE. Fuel temperature drops, viscosity rises above safe limits.",
+    fault_ua: "Несправність: ВІДМОВА НАГРІВАЧА. В'язкість зростає.",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Acknowledge high viscosity alarm.", narr_ua:"Підтвердити аларм."},
+      {cmd:"identify_fault", delay:3, narr_en:"Heater OFF. Temperature dropping. Viscosity rising.", narr_ua:"Нагрівач вимкнений. В'язкість зростає."},
+      {cmd:"restore_heating", delay:4, narr_en:"Restore heating — switch to standby heater.", narr_ua:"Відновити нагрів."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
+      {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge and chief engineer.", narr_ua:"Повідомити."},
+    ]
+  },
+  {
+    id: "cooling_system", num: 10,
+    title_en: "Central Cooling System", title_ua: "Центральна система охолодження",
+    fault: "csf_pump_trip",
+    intro_en: "Lab 10: Central Cooling System. Seawater cools the central freshwater cooler which cools the main engine. If cooling fails, engine overheats within minutes.",
+    intro_ua: "Лабораторна 10: Центральна система охолодження. Морська вода охолоджує центральний охолоджувач.",
+    fault_en: "Injecting: SW PUMP P1 TRIP. Cooling flow stops. Engine temperature rising!",
+    fault_ua: "Несправність: ВІДМОВА НАСОСА P1. Охолодження зупинено. Температура зростає!",
+    actions: [
+      {cmd:"acknowledge_alarm", delay:3, narr_en:"Acknowledge high temperature alarm.", narr_ua:"Підтвердити аларм."},
+      {cmd:"identify_fault", delay:3, narr_en:"SW Pump P1 tripped. Cooling flow zero.", narr_ua:"Насос P1 відмовив."},
+      {action:"start_pump", args:["P2"], delay:4, narr_en:"Start standby pump P2.", narr_ua:"Запустити резервний насос P2."},
+      {cmd:"reset_pump_trip", delay:3, narr_en:"Reset the pump trip indication.", narr_ua:"Скиньте спрацювання захисту насоса."},
+      {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
+      {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge — cooling restored.", narr_ua:"Повідомити місток."},
+    ]
+  },
+];
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let aborted = false;
+
+// ═══════════════════════════════════════════════════════
+//  WEBSOCKET
+// ═══════════════════════════════════════════════════════
+async function waitForState(predicate, timeout = 15) {
+  const until = performance.now() + timeout * 1000;
+  while (!aborted && performance.now() < until) {
+    if (predicate(simulator()._S)) return;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  if (aborted) throw 'aborted';
+  throw new Error('Timed out waiting for simulator state');
+}
+
+function wsSend(obj) {
+  simulator().send(obj);
+}
+
+// ═══════════════════════════════════════════════════════
+//  SPEECH / SUBTITLES
+// ═══════════════════════════════════════════════════════
+function speak(text, lang) {
+  return new Promise(resolve => {
+    const sub = document.getElementById('subtitle');
+    sub.textContent = text;
+    sub.classList.add('visible');
+    
+    if (lang === 'en' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = 0.95;
+      u.onend = () => { setTimeout(resolve, 400); };
+      u.onerror = () => resolve();
+      window.speechSynthesis.speak(u);
+      // Fallback timeout
+      setTimeout(resolve, Math.max(3000, text.length * 70));
+    } else {
+      // No TTS for Ukrainian — just show subtitle
+      setTimeout(resolve, Math.max(2500, text.length * 60));
+    }
+  });
+}
+
+function hideSubtitle() {
+  document.getElementById('subtitle').classList.remove('visible');
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOGGING
+// ═══════════════════════════════════════════════════════
+// FIX #49: Sanitise msg before inserting into innerHTML — prevents XSS if
+// this function is ever called with server-derived or user-supplied data.
+function _escLog(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function log(msg, cls) {
+  const el = document.getElementById('log');
+  el.innerHTML += `<div class="log-entry ${_escLog(cls||'')}">[${new Date().toLocaleTimeString()}] ${_escLog(msg)}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════════
+//  DELAY (respects speed and abort)
+// ═══════════════════════════════════════════════════════
+function wait(seconds) {
+  const speed = parseFloat(document.getElementById('speedSelect').value) || 1;
+  return new Promise((resolve, reject) => {
+    if (aborted) return reject('aborted');
+    setTimeout(() => aborted ? reject('aborted') : resolve(), seconds * 1000 * speed);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  PROGRESS
+// ═══════════════════════════════════════════════════════
+function setProgress(labIdx, stepIdx, totalSteps) {
+  const labPct = (labIdx / LABS.length) * 100;
+  const stepPct = totalSteps > 0 ? (stepIdx / totalSteps) * (100 / LABS.length) : 0;
+  document.getElementById('progressFill').style.width = (labPct + stepPct) + '%';
+}
+
+function setLabIndicator(text) {
+  const el = document.getElementById('labIndicator');
+  el.textContent = text;
+  el.classList.add('visible');
+}
+
+// ═══════════════════════════════════════════════════════
+//  MAIN DEMO RUNNER
+// ═══════════════════════════════════════════════════════
+async function startDemo() {
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+  document.getElementById('log').classList.add('visible');
+  aborted = false;
+
+  try {
+    await waitForState(state => state?.connected && state.labs.length > 0);
+    document.getElementById('statusDot').textContent = 'CONNECTED';
+    document.getElementById('statusDot').style.color = '#22c55e';
+    log('Connected to simulator', 'log-cmd');
+
+    const lang = document.getElementById('langSelect').value;
+    
+    // Opening narration
+    await speak(lang === 'en' 
+      ? "Welcome to the METS 2.1 automated demonstration. We will walk through all 10 laboratory modules, injecting faults and showing the correct response procedure for each system."
+      : "Ласкаво просимо до автоматичної демонстрації METS 2.1. Ми пройдемо всі 10 лабораторних модулів.", lang);
+    await wait(2);
+
+    for (let i = 0; i < LABS.length; i++) {
+      if (aborted) break;
+      const lab = LABS[i];
+      setProgress(i, 0, lab.actions.length + 4);
+      setLabIndicator(`Lab ${lab.num} / 10: ${lab.title_en}`);
+
+      // Select lab
+      log(`Selecting lab: ${lab.id}`, 'log-cmd');
+      wsSend({type: "select_lab", module_id: lab.id});
+      await waitForState(state => state?.activeLab === lab.id && state.moduleStates[lab.id]);
+
+      // Introduction narration
+      const introText = lang === 'en' ? lab.intro_en : lab.intro_ua;
+      await speak(introText, lang);
+      log(`Narration: ${introText.substring(0, 60)}...`, 'log-narr');
+      setProgress(i, 1, lab.actions.length + 4);
+
+      // Observe steady state
+      await speak(lang === 'en'
+        ? "Observe the system in normal operating condition. All indicators green. No alarms."
+        : "Спостерігайте систему в нормальному стані. Всі індикатори зелені.", lang);
+      await wait(4);
+      setProgress(i, 2, lab.actions.length + 4);
+
+      // Inject fault
+      log(`Injecting fault: ${lab.fault}`, 'log-cmd');
+      wsSend({type: "inject_fault", module_id: lab.id, scenario_id: lab.fault});
+      await waitForState(state => state?.moduleStates[lab.id]?.scenario_id === lab.fault);
+      const faultText = lang === 'en' ? lab.fault_en : lab.fault_ua;
+      await speak(faultText, lang);
+      await wait(5); // Let physics react
+      setProgress(i, 3, lab.actions.length + 4);
+
+      // Execute procedure steps
+      for (let j = 0; j < lab.actions.length; j++) {
+        if (aborted) break;
+        const act = lab.actions[j];
+        const narrText = lang === 'en' ? act.narr_en : act.narr_ua;
+        await speak(narrText, lang);
+
+        if (act.cmd === "acknowledge_alarm") {
+          await waitForState(state => state?.alarms.some(alarm => alarm.module === lab.id && alarm.status === "ACTIVE"), 130);
+        }
+        if (act.cmd === "log_fault_entry") {
+          await waitForState(state => state?.moduleStates[lab.id]?.procedure?.active_step === "LOG_FAULT", 180);
+        }
+        // Send command
+        if (act.action) {
+          log(`CMD: ${act.action}(${JSON.stringify(act.args||[])})`, 'log-cmd');
+          wsSend({type:"command", module:lab.id, action:act.action, args:act.args||[]});
+        } else {
+          log(`CMD: ${act.cmd}`, 'log-cmd');
+          wsSend({type:"command", module:lab.id, action:act.cmd, args:[]});
+        }
+        if (act.waitFor) {
+          await waitForState(state => state?.moduleStates[lab.id]?.[act.waitFor], 60);
+        }
+        if (act.cmd === "purge_furnace") {
+          await waitForState(state => state?.moduleStates[lab.id]?.procedure?.active_step === "RELIGHT_BURNER", 45);
+        }
+        await wait(act.delay || 3);
+        setProgress(i, 4 + j, lab.actions.length + 4);
+      }
+
+      // Completion
+      await speak(lang === 'en'
+        ? `Lab ${lab.num} complete. The student would receive a score based on response time and correct procedure order.`
+        : `Лабораторна ${lab.num} завершена. Студент отримає оцінку за час реагування та правильність виконання.`, lang);
+      await wait(3);
+
+      // Reset before next lab
+      wsSend({type:"reset", module_id: lab.id});
+      await wait(1);
+
+      setProgress(i + 1, 0, 1);
+    }
+
+    // Closing
+    if (!aborted) {
+      hideSubtitle();
+      await speak(lang === 'en'
+        ? "This concludes the METS 2.1 demonstration. All 10 labs have been demonstrated. Students can now practice independently. Good luck with your STCW assessments!"
+        : "Це завершує демонстрацію METS 2.1. Всі 10 лаб продемонстровано. Студенти можуть практикуватись самостійно. Успіхів на STCW атестації!", lang);
+      await wait(3);
+    }
+
+  } catch(e) {
+    if (e !== 'aborted') log(`Error: ${e}`, 'log-cmd');
+  }
+
+  hideSubtitle();
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnStop').disabled = true;
+  log('Demo finished', 'log-cmd');
+}
+
+function stopDemo() {
+  aborted = true;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  hideSubtitle();
+  log('Demo stopped by user', 'log-cmd');
+}
+</script>
+</body>
+</html>

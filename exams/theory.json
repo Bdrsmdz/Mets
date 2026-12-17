@@ -1,0 +1,313 @@
+{
+  "exams": [
+    {
+      "id": "mets_theory_v1",
+      "title_en": "METS Theory Exam v1",
+      "title_ua": "Теоретичний іспит METS v1",
+      "pass_score_pct": 70,
+      "time_limit_s": 1800,
+      "questions": [
+        {
+          "id": "q01",
+          "text_en": "What is the first operator action after a critical machinery alarm is detected?",
+          "text_ua": "Яка перша дія оператора після спрацювання критичної аварійної сигналізації механізму?",
+          "choices": [
+            {"id": "a", "text_en": "Acknowledge and identify the alarm source", "text_ua": "Підтвердити сигнал і визначити його джерело"},
+            {"id": "b", "text_en": "Immediately reset all protection relays", "text_ua": "Негайно скинути всі захисні реле"},
+            {"id": "c", "text_en": "Stop every running machine", "text_ua": "Зупинити всі працюючі механізми"},
+            {"id": "d", "text_en": "Open the overboard discharge", "text_ua": "Відкрити забортний скид"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q02",
+          "text_en": "A boiler low water level alarm is dangerous primarily because it can lead to:",
+          "text_ua": "Чим насамперед небезпечна аварійна сигналізація низького рівня води в котлі?",
+          "choices": [
+            {"id": "a", "text_en": "Tube overheating and furnace damage", "text_ua": "Перегрівом труб та пошкодженням топки"},
+            {"id": "b", "text_en": "Rapid salinity decrease", "text_ua": "Швидким зниженням солоності"},
+            {"id": "c", "text_en": "Improved combustion efficiency", "text_ua": "Підвищенням ефективності горіння"},
+            {"id": "d", "text_en": "Condenser vacuum increase", "text_ua": "Зростанням вакууму в конденсаторі"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q03",
+          "text_en": "Before re-lighting a boiler burner after flame failure, the furnace must be:",
+          "text_ua": "Перед повторним розпалюванням пальника після втрати полум'я топка повинна бути:",
+          "choices": [
+            {"id": "a", "text_en": "Purged", "text_ua": "Продутa"},
+            {"id": "b", "text_en": "Pressurized", "text_ua": "Під тиском"},
+            {"id": "c", "text_en": "Isolated from feed water", "text_ua": "Ізольована від живильної води"},
+            {"id": "d", "text_en": "Filled with steam", "text_ua": "Заповнена парою"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q04",
+          "text_en": "What is the purpose of a standby feed water pump in boiler operation?",
+          "text_ua": "Яке призначення резервного живильного насоса в роботі котла?",
+          "choices": [
+            {"id": "a", "text_en": "To restore safe drum level if the main pump trips", "text_ua": "Відновити безпечний рівень у барабані при зупинці основного насоса"},
+            {"id": "b", "text_en": "To increase fuel temperature", "text_ua": "Підвищити температуру палива"},
+            {"id": "c", "text_en": "To cool the burner scanner", "text_ua": "Охолодити датчик пальника"},
+            {"id": "d", "text_en": "To lower steam pressure rapidly", "text_ua": "Швидко знизити тиск пари"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q05",
+          "text_en": "High salinity in a fresh water generator indicates a likely problem with:",
+          "text_ua": "Підвищена солоність у прісноводному генераторі найімовірніше свідчить про проблему з:",
+          "choices": [
+            {"id": "a", "text_en": "Heat-exchanger tube integrity or distillate quality", "text_ua": "Герметичністю труб теплообмінника або якістю дистиляту"},
+            {"id": "b", "text_en": "Diesel governor setting", "text_ua": "Налаштуванням регулятора дизеля"},
+            {"id": "c", "text_en": "Steering feedback linkage", "text_ua": "Зворотним зв'язком рульової машини"},
+            {"id": "d", "text_en": "Fuel separator bowl speed", "text_ua": "Частотою обертання чаші паливного сепаратора"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q06",
+          "text_en": "When FWG salinity rises sharply, the safest immediate action is to:",
+          "text_ua": "Яка найбезпечніша негайна дія при різкому зростанні солоності FWG?",
+          "choices": [
+            {"id": "a", "text_en": "Isolate contaminated distillate and investigate", "text_ua": "Ізолювати забруднений дистилят і провести перевірку"},
+            {"id": "b", "text_en": "Open the distillate line wider", "text_ua": "Сильніше відкрити лінію дистиляту"},
+            {"id": "c", "text_en": "Increase boiler firing rate", "text_ua": "Підвищити режим горіння котла"},
+            {"id": "d", "text_en": "Stop all cooling pumps", "text_ua": "Зупинити всі насоси охолодження"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q07",
+          "text_en": "A refrigeration compressor trip should normally be followed by:",
+          "text_ua": "Після зупинки холодильного компресора зазвичай потрібно:",
+          "choices": [
+            {"id": "a", "text_en": "Checking protective trips and system pressures", "text_ua": "Перевірити захисти, що спрацювали, і тиски в системі"},
+            {"id": "b", "text_en": "Opening the crankcase immediately", "text_ua": "Негайно відкрити картер"},
+            {"id": "c", "text_en": "Adding seawater to the evaporator", "text_ua": "Додати забортну воду в випарник"},
+            {"id": "d", "text_en": "Shutting down the ship service bus", "text_ua": "Відключити суднову сервісну шину"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q08",
+          "text_en": "A condenser fouling condition in refrigeration usually causes:",
+          "text_ua": "Забруднення конденсатора в холодильній установці зазвичай викликає:",
+          "choices": [
+            {"id": "a", "text_en": "High head pressure", "text_ua": "Підвищений тиск нагнітання"},
+            {"id": "b", "text_en": "Zero salinity alarm", "text_ua": "Сигнал нульової солоності"},
+            {"id": "c", "text_en": "Low sludge level", "text_ua": "Низький рівень шламу"},
+            {"id": "d", "text_en": "Hydrophore air-charge increase", "text_ua": "Зростання повітряного заряду гідрофора"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q09",
+          "text_en": "The main reason to switch a fuel separator to standby is to:",
+          "text_ua": "Основна причина переведення паливного сепаратора на резервний полягає в тому, щоб:",
+          "choices": [
+            {"id": "a", "text_en": "Maintain clean fuel supply during a fault", "text_ua": "Зберегти подачу очищеного палива під час несправності"},
+            {"id": "b", "text_en": "Reduce boiler pressure", "text_ua": "Знизити тиск у котлі"},
+            {"id": "c", "text_en": "Improve steering response", "text_ua": "Поліпшити роботу рульової машини"},
+            {"id": "d", "text_en": "Increase jacket water vacuum", "text_ua": "Підвищити вакуум у системі охолодження"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q10",
+          "text_en": "A sludge-full condition in a fuel separator is corrected by:",
+          "text_ua": "Стан переповнення шламом у паливному сепараторі усувається шляхом:",
+          "choices": [
+            {"id": "a", "text_en": "Discharging sludge and confirming normal flow", "text_ua": "Випуску шламу та підтвердження нормальної витрати"},
+            {"id": "b", "text_en": "Opening the purifier bowl by hand while running", "text_ua": "Ручного відкриття чаші очищувача під час роботи"},
+            {"id": "c", "text_en": "Stopping all transfer pumps permanently", "text_ua": "Повної зупинки всіх перекачувальних насосів"},
+            {"id": "d", "text_en": "Bypassing the fuel heater", "text_ua": "Обходу паливного підігрівача"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q11",
+          "text_en": "In fuel conditioning, excessive viscosity at engine inlet usually means:",
+          "text_ua": "У системі паливопідготовки надмірна в'язкість на вході в двигун зазвичай означає:",
+          "choices": [
+            {"id": "a", "text_en": "Insufficient heating or viscometer control fault", "text_ua": "Недостатній підігрів або несправність керування віскозиметром"},
+            {"id": "b", "text_en": "Too much boiler steam pressure", "text_ua": "Надмірний тиск пари котла"},
+            {"id": "c", "text_en": "Overfilled hydrophore tank", "text_ua": "Переповнений бак гідрофора"},
+            {"id": "d", "text_en": "Excessive air charge in steering gear", "text_ua": "Надлишковий повітряний заряд у рульовій машині"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q12",
+          "text_en": "Loss of seawater cooling flow will usually lead to:",
+          "text_ua": "Втрата витрати забортної охолоджувальної води зазвичай призводить до:",
+          "choices": [
+            {"id": "a", "text_en": "Rising engine or FW temperatures", "text_ua": "Зростання температур двигуна або прісної води"},
+            {"id": "b", "text_en": "Lower fuel viscosity", "text_ua": "Зниження в'язкості палива"},
+            {"id": "c", "text_en": "Automatic DG synchronization", "text_ua": "Автоматичної синхронізації ДГ"},
+            {"id": "d", "text_en": "Immediate salinity improvement", "text_ua": "Негайного поліпшення солоності"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q13",
+          "text_en": "The first priority after a seawater pump trip is to:",
+          "text_ua": "Першочергове завдання після зупинки насоса забортної води:",
+          "choices": [
+            {"id": "a", "text_en": "Restore cooling flow with the standby pump", "text_ua": "Відновити витрату охолодження резервним насосом"},
+            {"id": "b", "text_en": "Drain the cooler", "text_ua": "Спустити воду з холодильника"},
+            {"id": "c", "text_en": "Open all breakers", "text_ua": "Відкрити всі вимикачі"},
+            {"id": "d", "text_en": "Reset the fault without checking", "text_ua": "Скинути несправність без перевірки"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q14",
+          "text_en": "Blackout recovery with a standby diesel generator requires, after start:",
+          "text_ua": "Відновлення живлення після blackout резервним дизель-генератором після пуску вимагає:",
+          "choices": [
+            {"id": "a", "text_en": "Synchronization or frequency matching before breaker close", "text_ua": "Синхронізації або вирівнювання частоти перед замиканням вимикача"},
+            {"id": "b", "text_en": "Immediate load transfer before voltage builds", "text_ua": "Негайного переведення навантаження до появи напруги"},
+            {"id": "c", "text_en": "Opening the bus tie to atmosphere", "text_ua": "Відкриття шинного з'єднання в атмосферу"},
+            {"id": "d", "text_en": "Purging the boiler furnace", "text_ua": "Продування топки котла"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q15",
+          "text_en": "Why must generator frequency be checked before closing the breaker?",
+          "text_ua": "Чому перед замиканням вимикача потрібно перевіряти частоту генератора?",
+          "choices": [
+            {"id": "a", "text_en": "To avoid severe electrical and mechanical shock loads", "text_ua": "Щоб уникнути сильних електричних і механічних ударних навантажень"},
+            {"id": "b", "text_en": "To reduce fuel temperature", "text_ua": "Щоб знизити температуру палива"},
+            {"id": "c", "text_en": "To increase salinity monitoring accuracy", "text_ua": "Щоб підвищити точність контролю солоності"},
+            {"id": "d", "text_en": "To open the hydrophore relief valve", "text_ua": "Щоб відкрити запобіжний клапан гідрофора"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q16",
+          "text_en": "A hydrophore waterlogged condition most directly affects:",
+          "text_ua": "Стан водонаповненого гідрофора найбільш безпосередньо впливає на:",
+          "choices": [
+            {"id": "a", "text_en": "Pressure stability in the domestic water system", "text_ua": "Стабільність тиску в системі побутового водопостачання"},
+            {"id": "b", "text_en": "Boiler steam temperature", "text_ua": "Температуру пари котла"},
+            {"id": "c", "text_en": "Generator voltage regulation", "text_ua": "Регулювання напруги генератора"},
+            {"id": "d", "text_en": "Fuel purifier bowl speed", "text_ua": "Частоту обертання чаші паливного очищувача"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q17",
+          "text_en": "Switching steering gear from auto to NFU/manual is appropriate when:",
+          "text_ua": "Перехід рульової машини з автоматичного режиму на NFU/ручний доцільний, коли:",
+          "choices": [
+            {"id": "a", "text_en": "Control feedback or follow-up mode is unreliable", "text_ua": "Ненадійний зворотний зв'язок керування або режим follow-up"},
+            {"id": "b", "text_en": "Boiler demand is high", "text_ua": "Високий паровий попит котла"},
+            {"id": "c", "text_en": "FWG salinity is low", "text_ua": "Низька солоність FWG"},
+            {"id": "d", "text_en": "The hydrophore tank is full", "text_ua": "Бак гідрофора заповнений"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q18",
+          "text_en": "A correct logbook entry after a machinery fault should include:",
+          "text_ua": "Правильний запис у журналі після несправності механізму повинен містити:",
+          "choices": [
+            {"id": "a", "text_en": "Fault observed, actions taken, and system status after recovery", "text_ua": "Виявлену несправність, виконані дії та стан системи після відновлення"},
+            {"id": "b", "text_en": "Only the name of the duty engineer", "text_ua": "Лише прізвище вахтового механіка"},
+            {"id": "c", "text_en": "Only the alarm sound duration", "text_ua": "Лише тривалість звучання сигналу"},
+            {"id": "d", "text_en": "Only the equipment serial number", "text_ua": "Лише серійний номер обладнання"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q19",
+          "text_en": "Why is bridge or chief engineer notification included in many procedures?",
+          "text_ua": "Чому в багатьох процедурах передбачено повідомлення містка або старшого механіка?",
+          "choices": [
+            {"id": "a", "text_en": "Because operational impact and risk must be communicated", "text_ua": "Тому що необхідно повідомити про експлуатаційний вплив і ризики"},
+            {"id": "b", "text_en": "Because it automatically clears all alarms", "text_ua": "Тому що це автоматично скидає всі аварійні сигнали"},
+            {"id": "c", "text_en": "Because it starts the standby generator", "text_ua": "Тому що це запускає резервний генератор"},
+            {"id": "d", "text_en": "Because it bypasses protection relays", "text_ua": "Тому що це обходить захисні реле"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q20",
+          "text_en": "An operator should avoid impossible actions such as restarting already-running equipment because:",
+          "text_ua": "Оператор повинен уникати неможливих дій, таких як повторний пуск уже працюючого обладнання, тому що:",
+          "choices": [
+            {"id": "a", "text_en": "They hide diagnosis errors and can destabilize recovery flow", "text_ua": "Вони приховують помилки діагностики й можуть порушити процес відновлення"},
+            {"id": "b", "text_en": "They always improve safety", "text_ua": "Вони завжди підвищують безпеку"},
+            {"id": "c", "text_en": "They increase purifier efficiency", "text_ua": "Вони підвищують ефективність сепаратора"},
+            {"id": "d", "text_en": "They reduce alarm count automatically", "text_ua": "Вони автоматично зменшують кількість сигналів"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q21",
+          "text_en": "What does a high-severity alarm generally indicate in METS procedures?",
+          "text_ua": "Що зазвичай означає аварійний сигнал високої важливості в процедурах METS?",
+          "choices": [
+            {"id": "a", "text_en": "A condition with immediate safety or machinery risk", "text_ua": "Стан з безпосереднім ризиком для безпеки або механізму"},
+            {"id": "b", "text_en": "A cosmetic user-interface issue", "text_ua": "Косметичну проблему інтерфейсу"},
+            {"id": "c", "text_en": "A completed checklist item", "text_ua": "Виконаний пункт контрольного списку"},
+            {"id": "d", "text_en": "A language-switch mismatch", "text_ua": "Помилку перемикання мови"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q22",
+          "text_en": "Reaction time in the simulator is primarily measured from:",
+          "text_ua": "Час реакції в тренажері в основному вимірюється від:",
+          "choices": [
+            {"id": "a", "text_en": "Scenario start to first alarm acknowledgement", "text_ua": "Початку сценарію до першого підтвердження аварійного сигналу"},
+            {"id": "b", "text_en": "Generator RPM to steam pressure", "text_ua": "Оберти генератора до тиску пари"},
+            {"id": "c", "text_en": "Browser open to lab selection", "text_ua": "Відкриття браузера до вибору лабораторної"},
+            {"id": "d", "text_en": "Port bind to WebSocket upgrade", "text_ua": "Прив'язки порту до оновлення WebSocket"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q23",
+          "text_en": "If a required critical step is skipped in a practical procedure, the exam should normally:",
+          "text_ua": "Якщо в практичній процедурі пропущено обов'язковий критичний крок, іспит зазвичай повинен:",
+          "choices": [
+            {"id": "a", "text_en": "Fail or trigger a hard-fail path", "text_ua": "Бути незарахованим або перейти в режим hard-fail"},
+            {"id": "b", "text_en": "Ignore the omission", "text_ua": "Ігнорувати цей пропуск"},
+            {"id": "c", "text_en": "Automatically award full points", "text_ua": "Автоматично нарахувати повний бал"},
+            {"id": "d", "text_en": "Restart the simulator without warning", "text_ua": "Перезапустити тренажер без попередження"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q24",
+          "text_en": "A timed practical exam should reward:",
+          "text_ua": "Практичний іспит з обмеженням часу повинен оцінювати:",
+          "choices": [
+            {"id": "a", "text_en": "Correct, safe, and timely recovery actions", "text_ua": "Правильні, безпечні та своєчасні дії з відновлення"},
+            {"id": "b", "text_en": "Fast random button pressing", "text_ua": "Швидке хаотичне натискання кнопок"},
+            {"id": "c", "text_en": "Ignoring alarms until they clear", "text_ua": "Ігнорування сигналів до їх зникнення"},
+            {"id": "d", "text_en": "Skipping documentation and notification", "text_ua": "Пропуск документування та повідомлення"}
+          ],
+          "correct_option": "a"
+        },
+        {
+          "id": "q25",
+          "text_en": "The main value of a post-scenario report is that it provides:",
+          "text_ua": "Основна цінність підсумкового звіту після сценарію полягає в тому, що він надає:",
+          "choices": [
+            {"id": "a", "text_en": "A debrief of score, mistakes, and action timeline", "text_ua": "Розбір балів, помилок і хронології дій"},
+            {"id": "b", "text_en": "A replacement for engine-room logging", "text_ua": "Повну заміну машинного журналу"},
+            {"id": "c", "text_en": "Only the simulator theme setting", "text_ua": "Лише налаштування теми тренажера"},
+            {"id": "d", "text_en": "A permanent override of safety limits", "text_ua": "Постійне відключення захисних обмежень"}
+          ],
+          "correct_option": "a"
+        }
+      ]
+    }
+  ]
+}

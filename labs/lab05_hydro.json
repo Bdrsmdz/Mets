@@ -1,0 +1,333 @@
+{
+  "lab_id": "lab05_hydro",
+  "title_en": "Lab 05 — Hydrophore System",
+  "title_ua": "Лаб 05 — Гідрофорна установка",
+  "module_id": "hydrophore",
+  "gauges": [
+    {
+      "id": "tank_pressure_bar",
+      "label": "Tank Pressure",
+      "label_ua": "Тиск у танку",
+      "unit": "bar",
+      "min": 0,
+      "max": 6,
+      "warn_low": 2.5,
+      "crit_low": 1.0
+    },
+    {
+      "id": "tank_level_pct",
+      "label": "Tank Level",
+      "label_ua": "Рівень у танку",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "flow_ls",
+      "label": "Flow",
+      "label_ua": "Витрата",
+      "unit": "L/s",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "air_charge_pct",
+      "label": "Air Charge",
+      "label_ua": "Повітр. подушка",
+      "unit": "%",
+      "min": 0,
+      "max": 50,
+      "warn_low": 5
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "hydro_pump_fail",
+      "name_en": "Pump 1 Failure ★",
+      "difficulty": 1,
+      "description": "Main hydrophore pump fails. Pressure falls. No domestic water supply.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge hydrophore low pressure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check pressure, level, pump P1 status and air charge",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити тиск, рівень, насос P1 та повітряний заряд"
+        },
+        {
+          "id": "START_PUMP2",
+          "en": "Start standby pressure pump P2",
+          "pts": 15,
+          "critical": true,
+          "ua": "Запустити резервний насос тиску P2"
+        },
+        {
+          "id": "VERIFY_PRESSURE",
+          "en": "Confirm pressure stabilised 2.5–4.5 bar",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися у стабілізації тиску 2,5–4,5 бар"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record pump failure in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести відмову насоса у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Відмова насоса ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "START_PUMP2",
+        "VERIFY_PRESSURE",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "hydro_waterlogged",
+      "name_en": "Waterlogged Tank ★★",
+      "difficulty": 2,
+      "description": "Air cushion lost. Tank waterlogged. Pump short-cycling on every demand.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge waterlogged tank alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check air charge, pressure band, pump cycling frequency",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити повітряний заряд, діапазон тиску"
+        },
+        {
+          "id": "RECHARGE_AIR",
+          "en": "Recharge air cushion via compressor to nominal 35%",
+          "pts": 10,
+          "critical": true,
+          "ua": "Поповнити повітряну подушку через компресор до 35%"
+        },
+        {
+          "id": "VERIFY_PRESSURE",
+          "en": "Confirm pressure band restored 2.5–4.5 bar",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися у відновленні діапазону тиску"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record air recharge in maintenance log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести дозаправку повітря у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Затоплений бак ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "RECHARGE_AIR",
+        "VERIFY_PRESSURE",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "hydro_high_demand",
+      "name_en": "High Demand — Pressure Drop ★★",
+      "difficulty": 2,
+      "description": "Abnormal water consumption. Pressure drops below setpoint. Pump running continuously.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge continuously running pump / low pressure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify source of high demand — check all deck consumers",
+          "pts": 15,
+          "critical": false,
+          "ua": "Визначити джерело надмірного споживання"
+        },
+        {
+          "id": "START_PUMP2",
+          "en": "Start pump P2 to increase supply capacity",
+          "pts": 15,
+          "critical": false,
+          "ua": "Запустити насос P2 для збільшення потужності"
+        },
+        {
+          "id": "REDUCE_DEMAND",
+          "en": "Isolate non-essential consumers to reduce demand",
+          "pts": 10,
+          "critical": false,
+          "ua": "Ізолювати неосновних споживачів"
+        },
+        {
+          "id": "VERIFY_PRESSURE",
+          "en": "Confirm pressure band restored 2.5–4.5 bar",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися у відновленні тиску"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record excessive demand event in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести подію у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Підвищений попит ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "START_PUMP2",
+        "REDUCE_DEMAND",
+        "VERIFY_PRESSURE",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "fw",
+        "x": 5,
+        "y": 50,
+        "type": "tank",
+        "label": "FW Tank"
+      },
+      {
+        "id": "p1",
+        "x": 25,
+        "y": 35,
+        "type": "pump",
+        "label": "Pump 1"
+      },
+      {
+        "id": "p2",
+        "x": 25,
+        "y": 65,
+        "type": "pump",
+        "label": "Pump 2"
+      },
+      {
+        "id": "tank",
+        "x": 55,
+        "y": 50,
+        "type": "tank",
+        "label": "Press. Tank"
+      },
+      {
+        "id": "air",
+        "x": 55,
+        "y": 20,
+        "type": "valve",
+        "label": "Air Charge"
+      },
+      {
+        "id": "dist",
+        "x": 85,
+        "y": 50,
+        "type": "valve",
+        "label": "Distribution"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "fw",
+        "to": "p1"
+      },
+      {
+        "from": "fw",
+        "to": "p2"
+      },
+      {
+        "from": "p1",
+        "to": "tank"
+      },
+      {
+        "from": "p2",
+        "to": "tank"
+      },
+      {
+        "from": "air",
+        "to": "tank",
+        "type": "signal"
+      },
+      {
+        "from": "tank",
+        "to": "dist"
+      }
+    ],
+    "node_states": {
+      "fw": {
+        "type": "source"
+      },
+      "p1": {
+        "state_key": "pump_running",
+        "mode": "bool"
+      },
+      "tank": {
+        "state_key": "tank_pressure_bar",
+        "mode": "value"
+      },
+      "air": {
+        "state_key": "air_charge_pct",
+        "mode": "value"
+      },
+      "dist": {
+        "type": "source"
+      }
+    },
+    "flow_key": "flow_ls",
+    "flow_threshold": 0.5
+  },
+  "status_indicators": [
+    {
+      "id": "pump_running",
+      "label_en": "Pump 1",
+      "label_ua": "Насос 1",
+      "is_fault": false
+    }
+  ]
+}

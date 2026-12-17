@@ -1,0 +1,386 @@
+{
+  "lab_id": "lab10_csf",
+  "title_en": "Lab 10 — Central Cooling System",
+  "title_ua": "Лаб 10 — Центральна система охолодження",
+  "module_id": "cooling_system",
+  "gauges": [
+    {
+      "id": "fw_temp_c",
+      "label": "Fresh water supply",
+      "label_ua": "Подача прісної води",
+      "unit": "°C",
+      "min": 20,
+      "max": 70,
+      "warn_high": 42,
+      "crit_high": 50
+    },
+    {
+      "id": "cooling_flow_ls",
+      "label": "Cooling Flow",
+      "label_ua": "Потік ЗВ",
+      "unit": "L/s",
+      "min": 0,
+      "max": 65,
+      "warn_low": 8,
+      "crit_low": 0
+    },
+    {
+      "id": "sea_chest_dp_bar",
+      "label": "Sea Chest ΔP",
+      "label_ua": "ΔP кінгстону",
+      "unit": "bar",
+      "min": 0,
+      "max": 1,
+      "warn_high": 0.5
+    },
+    {
+      "id": "cooler_dp_bar",
+      "label": "Cooler ΔP",
+      "label_ua": "ΔP холодильника",
+      "unit": "bar",
+      "min": 0,
+      "max": 1.5,
+      "warn_high": 0.7
+    },
+    {
+      "id": "suction_pressure_bar",
+      "label": "Suction Press",
+      "label_ua": "Тиск всмокт.",
+      "unit": "bar",
+      "min": 0,
+      "max": 2,
+      "warn_low": 0.5
+    },
+    {
+      "id": "sw_temp_in_c",
+      "label": "Sea water inlet",
+      "label_ua": "Забортна вода на вході",
+      "unit": "°C",
+      "min": 0,
+      "max": 35
+    },
+    {
+      "id": "cooler_ua_factor",
+      "label": "Heat exchanger factor",
+      "label_ua": "Коеф. теплообмінника",
+      "unit": "",
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "csf_pump_trip",
+      "name_en": "SW Pump P1 Trip ★",
+      "difficulty": 1,
+      "description": "Main seawater pump P1 trips. Cooling flow drops. FW temperature rises.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge low SW cooling flow alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check SW pump P1 status, trip indicator, FW temperature trend",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити насос P1, індикатор захисту, тренд температури"
+        },
+        {
+          "id": "START_PUMP2",
+          "en": "Start standby SW pump P2 immediately",
+          "pts": 15,
+          "critical": true,
+          "ua": "Негайно запустити резервний насос P2"
+        },
+        {
+          "id": "RESET_TRIP",
+          "en": "Investigate P1 trip cause, reset and restore if safe",
+          "pts": 10,
+          "critical": false,
+          "ua": "З'ясувати причину, скинути та відновити P1"
+        },
+        {
+          "id": "VERIFY_TEMPS",
+          "en": "Confirm FW supply temperature within 32–40°C",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися у температурі ПВ 32–40°C"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record pump trip in machinery log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести зупинку насоса у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Заклинювання підшипника P1 ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "START_PUMP2",
+        "RESET_TRIP",
+        "VERIFY_TEMPS",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "csf_hx_fouling",
+      "name_en": "Central Cooler Fouling ★★",
+      "difficulty": 2,
+      "description": "Biological fouling on SW side of central cooler. FW supply temperature rises.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge high FW temperature alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check HX differentials, SW flow, FW temperature trend",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити диференціали, потік МВ, тренд температури"
+        },
+        {
+          "id": "CLEAN_HX",
+          "en": "Clean sea water strainer and heat exchanger",
+          "pts": 10,
+          "critical": false,
+          "ua": "Очистити морський фільтр та теплообмінник"
+        },
+        {
+          "id": "VERIFY_TEMPS",
+          "en": "Confirm FW temperature returns to 32–40°C",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися що температура ПВ нормалізувалась"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record HX fouling in maintenance log",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести забруднення теплообмінника у журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and CE",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та ст.механіка"
+        }
+      ],
+      "name_ua": "Забруднення теплообмінника ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "CLEAN_HX",
+        "VERIFY_TEMPS",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "csf_sw_shortage",
+      "name_en": "Sea Chest Blockage ★★",
+      "difficulty": 2,
+      "description": "Sea chest grilles partially blocked by debris. P1 loses suction.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge P1 suction loss / high FW temperature alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Check sea chest status, P1 suction pressure, FW temperature",
+          "pts": 15,
+          "critical": false,
+          "ua": "Перевірити кінгстон, тиск всмоктування P1, температуру"
+        },
+        {
+          "id": "START_PUMP2",
+          "en": "Start P2 on alternate sea chest to restore cooling",
+          "pts": 15,
+          "critical": true,
+          "ua": "Запустити P2 на резервному кінгстоні"
+        },
+        {
+          "id": "VERIFY_TEMPS",
+          "en": "Confirm FW temperature stabilises within 32–40°C",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися у стабілізації температури ПВ"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record sea chest blockage and action taken",
+          "pts": 5,
+          "critical": false,
+          "ua": "Занести закупорку кінгстона та вжиті заходи"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge — speed reduction may be needed",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток"
+        }
+      ],
+      "name_ua": "Дефіцит морської води ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "START_PUMP2",
+        "CLEAN_HX",
+        "VERIFY_TEMPS",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "sea",
+        "x": 5,
+        "y": 50,
+        "type": "tank",
+        "label": "Sea Chest"
+      },
+      {
+        "id": "valve",
+        "x": 18,
+        "y": 50,
+        "type": "valve",
+        "label": "SC Valve"
+      },
+      {
+        "id": "p1",
+        "x": 33,
+        "y": 35,
+        "type": "pump",
+        "label": "P1 (Main)"
+      },
+      {
+        "id": "p2",
+        "x": 33,
+        "y": 65,
+        "type": "pump",
+        "label": "P2 (Standby)"
+      },
+      {
+        "id": "cooler",
+        "x": 55,
+        "y": 50,
+        "type": "cooler",
+        "label": "Cooler"
+      },
+      {
+        "id": "engine",
+        "x": 75,
+        "y": 50,
+        "type": "engine",
+        "label": "Engine"
+      },
+      {
+        "id": "overboard",
+        "x": 90,
+        "y": 50,
+        "type": "valve",
+        "label": "Overboard"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "sea",
+        "to": "valve"
+      },
+      {
+        "from": "valve",
+        "to": "p1"
+      },
+      {
+        "from": "valve",
+        "to": "p2"
+      },
+      {
+        "from": "p1",
+        "to": "cooler"
+      },
+      {
+        "from": "p2",
+        "to": "cooler"
+      },
+      {
+        "from": "cooler",
+        "to": "overboard"
+      },
+      {
+        "from": "engine",
+        "to": "cooler",
+        "type": "return"
+      }
+    ],
+    "node_states": {
+      "sea": {
+        "type": "source"
+      },
+      "p1": {
+        "state_key": "p1_stage",
+        "mode": "pump_obj"
+      },
+      "p2": {
+        "state_key": "p2_stage",
+        "mode": "pump_obj"
+      },
+      "cooler": {
+        "state_key": "cooler_ua_factor",
+        "mode": "condition"
+      },
+      "engine": {
+        "state_key": "engine_temp_c",
+        "mode": "temp",
+        "warn": 85,
+        "crit": 93
+      }
+    },
+    "flow_key": "cooling_flow_ls",
+    "flow_threshold": 1.0
+  },
+  "status_indicators": [
+    {
+      "id": "p1_stage",
+      "label_en": "Pump P1",
+      "label_ua": "Насос P1",
+      "is_fault": false,
+      "is_string": true,
+      "active_val": "running"
+    },
+    {
+      "id": "p2_stage",
+      "label_en": "Pump P2",
+      "label_ua": "Насос P2",
+      "is_fault": false,
+      "is_string": true,
+      "active_val": "running"
+    }
+  ]
+}

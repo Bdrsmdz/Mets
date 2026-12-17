@@ -1,0 +1,375 @@
+{
+  "lab_id": "lab02_boiler",
+  "title_en": "Lab 02 — Auxiliary Boiler",
+  "title_ua": "Лаб 02 — Допоміжний котел",
+  "module_id": "boiler",
+  "gauges": [
+    {
+      "id": "steam_pressure_bar",
+      "label": "Steam Pressure",
+      "label_ua": "Тиск пари",
+      "unit": "bar",
+      "min": 0,
+      "max": 12,
+      "warn_high": 8,
+      "crit_high": 8.5
+    },
+    {
+      "id": "water_level_pct",
+      "label": "Water Level",
+      "label_ua": "Рівень води",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "warn_low": 30,
+      "crit_low": 15
+    },
+    {
+      "id": "flue_temp_c",
+      "label": "Flue Temp",
+      "label_ua": "Темп. димових газів",
+      "unit": "°C",
+      "min": 0,
+      "max": 350
+    }
+  ],
+  "schematic": {
+    "nodes": [
+      {
+        "id": "fuel",
+        "x": 5,
+        "y": 30,
+        "type": "tank",
+        "label": "Fuel"
+      },
+      {
+        "id": "burner",
+        "x": 25,
+        "y": 30,
+        "type": "burner",
+        "label": "Burner"
+      },
+      {
+        "id": "drum",
+        "x": 50,
+        "y": 40,
+        "type": "tank",
+        "label": "Steam Drum"
+      },
+      {
+        "id": "steam",
+        "x": 75,
+        "y": 25,
+        "type": "valve",
+        "label": "Steam Out"
+      },
+      {
+        "id": "feed",
+        "x": 25,
+        "y": 70,
+        "type": "pump",
+        "label": "Feed Pump"
+      },
+      {
+        "id": "fw_tank",
+        "x": 5,
+        "y": 70,
+        "type": "tank",
+        "label": "FW Tank"
+      }
+    ],
+    "pipes": [
+      {
+        "from": "fuel",
+        "to": "burner"
+      },
+      {
+        "from": "burner",
+        "to": "drum"
+      },
+      {
+        "from": "drum",
+        "to": "steam"
+      },
+      {
+        "from": "fw_tank",
+        "to": "feed"
+      },
+      {
+        "from": "feed",
+        "to": "drum"
+      }
+    ],
+    "node_states": {
+      "fuel": {
+        "type": "source"
+      },
+      "burner": {
+        "state_key": "flame_on",
+        "mode": "bool"
+      },
+      "drum": {
+        "state_key": "steam_pressure_bar",
+        "mode": "value"
+      },
+      "steam": {
+        "state_key": "steam_pressure_bar",
+        "mode": "value"
+      },
+      "feed": {
+        "state_key": "feed_pump_running",
+        "mode": "bool"
+      },
+      "fw_tank": {
+        "type": "source"
+      }
+    },
+    "flow_key": "flame_on",
+    "flow_threshold": 0.5
+  },
+  "scenarios": [
+    {
+      "id": "boiler_flame_failure",
+      "name_en": "Flame Failure ★",
+      "difficulty": 1,
+      "description": "Burner flame extinguishes. Lockout relay trips. Pressure falls.",
+      "timeline": [
+        {
+          "t": 0,
+          "action": "note",
+          "message": "Alarm acknowledged window opened"
+        },
+        {
+          "t": 30,
+          "action": "note",
+          "message": "Instructor follow-up: confirm purge and relight sequence"
+        }
+      ],
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge flame failure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал відмови полум'я"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify fault — check flame scanner, fuel supply, fuel pressure",
+          "pts": 15,
+          "critical": false,
+          "ua": "Визначити несправність — перевірити датчик полум'я, подачу палива"
+        },
+        {
+          "id": "SECURE_FUEL",
+          "en": "Close fuel quick-closing valve and verify burner shutdown",
+          "pts": 10,
+          "critical": true,
+          "ua": "Закрити паливний клапан швидкого закриття"
+        },
+        {
+          "id": "PURGE_FURNACE",
+          "en": "Run forced-draught fan for furnace purge cycle (30 seconds)",
+          "pts": 10,
+          "critical": true,
+          "ua": "Продути топку примусовою тягою (30 секунд)"
+        },
+        {
+          "id": "RELIGHT_BURNER",
+          "en": "Reset lockout and re-light burner following procedure",
+          "pts": 10,
+          "critical": false,
+          "ua": "Скинути блокування та повторно запалити пальник"
+        },
+        {
+          "id": "VERIFY_STEAM",
+          "en": "Confirm steam pressure stabilised within normal range",
+          "pts": 10,
+          "critical": false,
+          "ua": "Переконатися у стабілізації тиску пари"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record fault in machinery log",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести несправність у машинний журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and chief engineer",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та старшого механіка"
+        }
+      ],
+      "name_ua": "Відмова горілки ★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "SECURE_FUEL",
+        "PURGE_FURNACE",
+        "RELIGHT_BURNER",
+        "VERIFY_STEAM",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "boiler_feed_pump_failure",
+      "name_en": "Feed Pump Trip ★★",
+      "difficulty": 2,
+      "description": "Main feed pump trips on overload. Water level falls rapidly.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge low water level alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал низького рівня"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify fault — check pump status, water level, steam pressure",
+          "pts": 15,
+          "critical": false,
+          "ua": "Визначити несправність — перевірити насос, рівень, тиск"
+        },
+        {
+          "id": "START_STANDBY_PUMP",
+          "en": "Start standby feed water pump immediately",
+          "pts": 25,
+          "critical": true,
+          "ua": "Негайно запустити резервний живильний насос"
+        },
+        {
+          "id": "VERIFY_WATER_LEVEL",
+          "en": "Confirm water level stabilised above safe minimum (>35%)",
+          "pts": 15,
+          "critical": false,
+          "ua": "Переконатися у стабілізації рівня води вище мінімуму (>35%)"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record pump trip in machinery log",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести зупинку насоса у машинний журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and chief engineer",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та старшого механіка"
+        }
+      ],
+      "name_ua": "Відмова живильного насоса ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "START_STANDBY_PUMP",
+        "VERIFY_WATER_LEVEL",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    },
+    {
+      "id": "boiler_high_demand",
+      "name_en": "High Steam Demand ★★",
+      "difficulty": 2,
+      "description": "Sudden high steam demand. Pressure drops below minimum. Boiler hunts.",
+      "steps": [
+        {
+          "id": "ACK_ALARM",
+          "en": "Acknowledge low pressure alarm",
+          "pts": 10,
+          "critical": false,
+          "ua": "Підтвердити аварійний сигнал низького тиску"
+        },
+        {
+          "id": "IDENTIFY_FAULT",
+          "en": "Identify cause — check steam consumers, boiler firing rate",
+          "pts": 15,
+          "critical": false,
+          "ua": "Визначити причину — перевірити споживачів, режим горіння"
+        },
+        {
+          "id": "INCREASE_FIRING",
+          "en": "Increase burner firing rate to meet demand",
+          "pts": 20,
+          "critical": false,
+          "ua": "Збільшити режим горіння для задоволення потреби"
+        },
+        {
+          "id": "VERIFY_STEAM",
+          "en": "Confirm steam pressure stabilised above setpoint",
+          "pts": 15,
+          "critical": false,
+          "ua": "Переконатися у стабілізації тиску пари вище уставки"
+        },
+        {
+          "id": "LOG_FAULT",
+          "en": "Record demand event in machinery log",
+          "pts": 10,
+          "critical": false,
+          "ua": "Занести подію у машинний журнал"
+        },
+        {
+          "id": "NOTIFY_BRIDGE",
+          "en": "Notify bridge and chief engineer",
+          "pts": 5,
+          "critical": false,
+          "ua": "Повідомити місток та старшого механіка"
+        }
+      ],
+      "name_ua": "Підвищений паровий попит ★★",
+      "expected_steps": [
+        "ACK_ALARM",
+        "IDENTIFY_FAULT",
+        "INCREASE_FIRING",
+        "VERIFY_STEAM",
+        "LOG_FAULT",
+        "NOTIFY_BRIDGE"
+      ]
+    }
+  ],
+  "status_indicators": [
+    {
+      "id": "running",
+      "label_en": "Boiler Run",
+      "label_ua": "Котел",
+      "is_fault": false
+    },
+    {
+      "id": "flame_on",
+      "label_en": "Flame ON",
+      "label_ua": "Полум'я",
+      "is_fault": false
+    },
+    {
+      "id": "fuel_valve_open",
+      "label_en": "Fuel Valve",
+      "label_ua": "Паливний клапан",
+      "is_fault": false
+    },
+    {
+      "id": "feed_pump_running",
+      "label_en": "Feed Pump",
+      "label_ua": "Живильний насос",
+      "is_fault": false
+    },
+    {
+      "id": "safety_valve_lifted",
+      "label_en": "Safety Valve",
+      "label_ua": "Запобіжний кл.",
+      "is_fault": true
+    },
+    {
+      "id": "burner_locked_out",
+      "label_en": "Burner Lockout",
+      "label_ua": "Блокування",
+      "is_fault": true
+    }
+  ]
+}
