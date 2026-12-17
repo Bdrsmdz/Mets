@@ -86,10 +86,10 @@
         },
         {
           "id": "VERIFY_PRESSURES",
-          "en": "Confirm suction and discharge pressures normal after restart",
+          "en": "Confirm that pressure has equalized after isolation with the compressor stopped.",
           "pts": 10,
           "critical": false,
-          "ua": "Підтвердити нормальні тиски після перезапуску"
+          "ua": "Переконайтеся, що після ізоляції витоку тиск вирівнявся, а компресор вимкнено."
         },
         {
           "id": "LOG_FAULT",

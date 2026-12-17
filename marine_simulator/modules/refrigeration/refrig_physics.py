@@ -15,6 +15,7 @@ from marine_simulator.core.fault_injection_engine import apply_gas_charge_bernou
 @dataclass
 class RefrigState:
     compressor_running: bool = True
+    compressor_tripped: bool = False
     evap_temp_c: float = -5.0
     condenser_pressure_bar: float = 12.0
     suction_pressure_bar: float = 2.8
@@ -56,7 +57,7 @@ class RefrigPhysics:
                 t_evap, t_cond, t_suction = 20.0, 1.0, 0.0   # full refrigerant loss
                 t_discharge, t_cool = 25.0, 0.0
             elif charge_factor > 0.3:
-                t_evap      = self.NOMINAL_EVAP_C / charge_factor
+                t_evap      = self.NOMINAL_EVAP_C + 10.0 * (1.0 - charge_factor)
                 t_cond      = self.NOMINAL_COND_BAR / cond_factor
                 t_suction   = self.NOMINAL_SUCTION_BAR * charge_factor
                 t_discharge = 85.0 / cond_factor
@@ -69,7 +70,8 @@ class RefrigPhysics:
                 t_discharge = 85.0 / cond_factor
                 t_cool      = self.NOMINAL_COOLING_KW * charge_factor * cond_factor
         else:
-            t_evap, t_cond, t_suction = 5.0, 1.0, 1.0
+            # Standstill surrogate. Both sides tend toward the same pressure.
+            t_evap, t_cond, t_suction = 5.0, 5.0, 5.0
             t_discharge, t_cool = 25.0, 0.0
 
         self.s.evap_temp_c += (t_evap - self.s.evap_temp_c) / self.TAU * dt_s
@@ -83,6 +85,8 @@ class RefrigPhysics:
         self.s.discharge_temp_c       = max(-30.0, min(self.s.discharge_temp_c, 200.0))
         self.s.cooling_kw             = max(0.0, min(self.s.cooling_kw, self.NOMINAL_COOLING_KW * 1.1))
         self.s.refrigerant_charge_pct = max(0.0, min(self.s.refrigerant_charge_pct, 100.0))
+        if self.s.compressor_running and self.s.discharge_temp_c >= self.SCRAM_DISCHARGE_C:
+            self.inject_compressor_trip()
         # v8: Bernoulli exponential refrigerant leak (replaces one-shot subtraction)
         if self.s.refrigerant_leak:
             self.s.refrigerant_charge_pct = apply_gas_charge_bernoulli_leak(
@@ -127,10 +131,10 @@ class RefrigPhysics:
 
         # Compressor trip alarm — v7 FIX: was missing; inject_compressor_trip()
         # stopped the compressor but fired no alarm so the scenario was invisible
-        if not self.s.compressor_running and not self.s._compressor_trip_latched:
+        if self.s.compressor_tripped and not self.s._compressor_trip_latched:
             self.s._compressor_trip_latched = True
             ev.append(("REFRIG_COMPRESSOR_TRIP", 3))
-        elif self.s.compressor_running and self.s._compressor_trip_latched:
+        elif not self.s.compressor_tripped and self.s._compressor_trip_latched:
             self.s._compressor_trip_latched = False
             ev.append(("REFRIG_COMPRESSOR_TRIP", 0))
 
@@ -139,6 +143,8 @@ class RefrigPhysics:
     def get_state(self) -> dict:
         return {
             "compressor_running": self.s.compressor_running,
+            "compressor_tripped": self.s.compressor_tripped,
+            "refrigerant_leak": self.s.refrigerant_leak,
             "evap_temp_c": round(self.s.evap_temp_c, 1),
             "condenser_pressure_bar": round(self.s.condenser_pressure_bar, 2),
             "suction_pressure_bar": round(self.s.suction_pressure_bar, 2),
@@ -167,6 +173,7 @@ class RefrigPhysics:
 
     def inject_compressor_trip(self):
         self.s.compressor_running = False
+        self.s.compressor_tripped = True
 
     def reset(self):
         self.s = RefrigState()

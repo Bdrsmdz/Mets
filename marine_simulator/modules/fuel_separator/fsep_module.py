@@ -17,6 +17,14 @@ class FuelSeparatorModule(BaseLabModule):
         if self._physics.s.sludge_level_pct >= 99.5 and self._physics.s.running:
             if not self._procedure.hard_fail:
                 self._procedure.trigger_hard_fail("SLUDGE_OVERFLOW_FUEL_CONTAMINATION")
-    def switch_standby(self): self._physics.s.motor_fault = False; self._physics.s.bowl_speed_rpm = 7500.0; self._procedure.mark_done("SWITCH_STANDBY")
+    def switch_standby(self):
+        state = self._physics.s
+        if not state.standby_selected:
+            state.motor_fault = False
+            state.standby_selected = True
+            state.running = True
+            state.bowl_speed_rpm = 0.0
+            state.clean_fuel_flow_ls = 0.0
+        self._procedure.mark_done("SWITCH_STANDBY")
     def restore_heating(self): self._physics.s.heater_on = True; self._procedure.mark_done("RESTORE_HEATING")
     def discharge_sludge(self): self._physics.s.sludge_level_pct = 5.0; self._procedure.mark_done("DISCHARGE_SLUDGE")

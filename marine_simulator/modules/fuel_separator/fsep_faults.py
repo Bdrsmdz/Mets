@@ -44,5 +44,5 @@ class AssessmentRules:
     def check_auto_advance(state, procedure) -> None:
         # FIX-SCORE-2: VERIFY_FUEL gates behind ACK — nominal startup satisfies this.
         ack_done = any(s.step_id == "ACK_ALARM" and s.done for s in procedure._steps)
-        if ack_done and state.clean_fuel_flow_ls > 0.6 and state.bowl_speed_rpm > 6000:
+        if ack_done and state.clean_fuel_flow_ls > 0.6 and state.bowl_speed_rpm >= 7125:
             procedure.auto_mark_done("VERIFY_FUEL")

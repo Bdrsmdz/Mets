@@ -195,10 +195,10 @@
         },
         {
           "id": "VERIFY_PPM",
-          "en": "Confirm oil content below 15 PPM on monitor",
+          "en": "Confirm a valid oil reading below 12 ppm while recirculating.",
           "pts": 10,
           "critical": false,
-          "ua": "Переконатися що вміст нафти нижче 15 PPM на моніторі"
+          "ua": "Підтвердьте справний показ нафтоміра нижче 12 ppm у режимі рециркуляції."
         },
         {
           "id": "LOG_FAULT",
@@ -230,7 +230,7 @@
       "id": "ows_monitor_failure",
       "name_en": "15 ppm Monitor Failure ★★",
       "difficulty": 2,
-      "description": "Bilge monitor gives false high reading. Risk of illegal discharge.",
+      "description": "The oil content monitor has failed. Automatic diversion isolates the overboard outlet.",
       "steps": [
         {
           "id": "ACK_ALARM",
@@ -262,10 +262,10 @@
         },
         {
           "id": "VERIFY_PPM",
-          "en": "Take manual oil content sample to verify actual PPM",
+          "en": "Verify that the overboard outlet remains isolated with the monitor failed.",
           "pts": 10,
           "critical": false,
-          "ua": "Взяти пробу для перевірки реального вмісту нафти"
+          "ua": "Перевірте, що вихід за борт залишається закритим при відмові нафтоміра."
         },
         {
           "id": "LOG_FAULT",
@@ -336,10 +336,10 @@
         },
         {
           "id": "VERIFY_PPM",
-          "en": "Confirm oil content below 15 PPM before diverting overboard",
+          "en": "Confirm a valid oil reading below 12 ppm while recirculating.",
           "pts": 10,
           "critical": false,
-          "ua": "Переконатися що вміст нафти нижче 15 PPM перед скиданням"
+          "ua": "Підтвердьте справний показ нафтоміра нижче 12 ppm у режимі рециркуляції."
         },
         {
           "id": "LOG_FAULT",

@@ -778,7 +778,7 @@ const SCADA = (() => {
     const hTemp = typeof s.heater_temp_c === "number" ? s.heater_temp_c : 0;
     const oilTank = typeof s.oil_tank_level_pct === "number" ? s.oil_tank_level_pct : 0;
     const discCond = typeof s.disc_stack_condition === "number" ? s.disc_stack_condition : 1;
-    const flowing = pumpRun && flow > 0.3;
+    const flowing = !!s.running && pumpRun && flow > 0.3;
     const PD = W - 220; // dynamic panel divider
 
     let svg = svgOpen(`${pfx}scada_svg`, W, H) + bg(W, H);
@@ -892,7 +892,7 @@ const SCADA = (() => {
     // ── INSTRUMENT PANEL (right, compact digital) ───────────────────────────
     const PW = W - PD - 10;
     const PL = PD + 5;     // panel left edge
-    const ppmColor = ppm >= 30 ? C.alarm : ppm >= 15 ? C.warn : C.on;
+    const ppmColor = !monOk || ppm > 15 ? C.alarm : ppm >= 12 ? C.warn : C.on;
     const flowColor = flow < 0.5 ? C.warn : C.on;
     const tempColor = hTemp < 35 ? C.alarm : hTemp < 45 ? C.warn : C.on;
 
@@ -902,8 +902,8 @@ const SCADA = (() => {
     // Row 1: PPM + Flow side by side as digital readouts with gauge
     const halfW = (PW - 8) / 2;
     svg += panelBox(PL + 2, 25, halfW, 95, "OIL PPM");
-    svg += digDisplay(PL + 6, 42, halfW - 8, 30, ppm, "PPM", "", `${pfx}ppm`, ppmColor);
-    svg += gauge(PL + 2 + halfW / 2, 95, 18, ppm, 0, 50, "", "", `${pfx}gppm`, 15, 30);
+    svg += digDisplay(PL + 6, 42, halfW - 8, 30, monOk ? ppm : null, "PPM", "", `${pfx}ppm`, ppmColor);
+    if (monOk) svg += gauge(PL + 2 + halfW / 2, 95, 18, ppm, 0, 50, "", "", `${pfx}gppm`, 15, 30);
 
     svg += panelBox(PL + halfW + 6, 25, halfW, 95, "FLOW");
     svg += digDisplay(PL + halfW + 10, 42, halfW - 8, 30, flow, "L/s", "", `${pfx}flow`, flowColor);
@@ -951,7 +951,7 @@ const SCADA = (() => {
       svg += `<text x="${sx + 10}" y="${sy + 4}" fill="${it.on ? C.textHi : C_INACTIVE_TEXT}" font-size="8.5">${it.label}</text>`;
     });
 
-    if (ppm >= 15) {
+    if (monOk && ppm > 15) {
       svg += `<rect x="${PL + PW - 52}" y="${py}" width="46" height="24" rx="4"
         fill="${C.alarm}" opacity=".2" stroke="${C.alarm}" stroke-width="1.5"/>
         <text x="${PL + PW - 29}" y="${py + 16}" text-anchor="middle" fill="${C.alarm}"
@@ -980,7 +980,7 @@ const SCADA = (() => {
     const level = typeof s.water_level_pct === "number" ? s.water_level_pct : 0;
     const flueT = typeof s.flue_temp_c === "number" ? s.flue_temp_c : 0;
     const steamFlow = running && flameOn;
-    const feedFlow = running && feedPump;
+    const feedFlow = feedPump || feedPump2;
     const PD = W - 220;
 
     let svg = svgOpen(`${pfx}scada_svg`, W, H) + bg(W, H);
@@ -1734,8 +1734,8 @@ const SCADA = (() => {
 
     // CB1 (DG1 side)
     const CB1X = BX + 90, CB1Y = BY - 50;
-    const cb1Closed = dg1Run && busLive;
-    svg += `<rect x="${CB1X - 12}" y="${CB1Y}" width="24" height="32" rx="3"
+    const cb1Closed = !!s.dg1_cb_closed;
+    svg += `<rect data-device="CB1" data-state="${cb1Closed ? "closed" : "open"}" x="${CB1X - 12}" y="${CB1Y}" width="24" height="32" rx="3"
       fill="${cb1Closed ? C.on : C.off}" opacity="${cb1Closed ? .3 : .1}"
       stroke="${cb1Closed ? C.on : C.off}" stroke-width="1.5"/>`;
     svg += `<text x="${CB1X}" y="${CB1Y + 20}" text-anchor="middle"
@@ -1744,8 +1744,8 @@ const SCADA = (() => {
 
     // CB2 (DG2 side)
     const CB2X = BX + BW - 90, CB2Y = BY - 50;
-    const cb2Closed = dg2Run && busLive && !blackout;
-    svg += `<rect x="${CB2X - 12}" y="${CB2Y}" width="24" height="32" rx="3"
+    const cb2Closed = !!s.dg2_cb_closed;
+    svg += `<rect data-device="CB2" data-state="${cb2Closed ? "closed" : "open"}" x="${CB2X - 12}" y="${CB2Y}" width="24" height="32" rx="3"
       fill="${cb2Closed ? C.on : (syncRdy ? C.warn : C.off)}" opacity=".3"
       stroke="${cb2Closed ? C.on : (syncRdy ? C.warn : C.off)}" stroke-width="1.5"/>`;
     svg += `<text x="${CB2X}" y="${CB2Y + 20}" text-anchor="middle"
@@ -1898,6 +1898,8 @@ const SCADA = (() => {
     const vacPct = Math.max(0, Math.min(100, (1 - vac / 1013) * 100)); // correct: vac is absolute pressure mbar
     const vacOk = vacPct >= 90;
     const salOk = sal < 5;
+    const toTank = !!s.distillate_to_tank;
+    const producing = run && prod > 100;
     const PD = W - 220;
 
     let svg = svgOpen(`${pfx}scada_svg`, W, H) + bg(W, H);
@@ -2004,11 +2006,11 @@ const SCADA = (() => {
     svg += pipe(VX + VW, FWoutY, FPX - 22, FPY, fwCol, "vessel_fwp", run && prod > 0);
 
     // FW Pump
-    svg += `<circle cx="${FPX}" cy="${FPY}" r="20" fill="#06111e" stroke="${run && salOk ? C.on : C.off}" stroke-width="2.5" ${run && salOk ? 'filter="url(#glow_s)"' : ""}/>`;
-    svg += `<polygon points="${FPX - 9},${FPY + 9} ${FPX - 9},${FPY - 9} ${FPX + 11},${FPY}" fill="${run && salOk ? C.on : C.off}" opacity=".8"/>`;
+    svg += `<circle cx="${FPX}" cy="${FPY}" r="20" fill="#06111e" stroke="${producing ? C.on : C.off}" stroke-width="2.5" ${producing ? 'filter="url(#glow_s)"' : ""}/>`;
+    svg += `<polygon points="${FPX - 9},${FPY + 9} ${FPX - 9},${FPY - 9} ${FPX + 11},${FPY}" fill="${producing ? C.on : C.off}" opacity=".8"/>`;
     svg += `<text x="${FPX}" y="${FPY + 34}" text-anchor="middle" fill="${C.text}" font-size="8">${L("fw_pump")}</text>`;
     svg += tipRect(FPX - 22, FPY - 22, 44, 44, `FW Pump  ${run ? "RUNNING" : "STOPPED"}  Salinity:${sal.toFixed(1)}ppm`);
-    svg += led(FPX + 26, FPY - 26, run && salOk, `${pfx}fwp_led`);
+    svg += led(FPX + 26, FPY - 26, producing, `${pfx}fwp_led`);
 
     // Salinity sensor (DS-20) — below FW pump
     const SalX = FPX, SalY = FPY + 80;
@@ -2019,20 +2021,20 @@ const SCADA = (() => {
 
     // SOL valve → FW TANK
     const SOLX = FPX + 50, SOLY = FPY;
-    svg += pipe(FPX + 20, FPY, SOLX - 8, SOLY, fwCol, "fwp_sol", run && salOk);
+    svg += pipe(FPX + 20, FPY, SOLX - 8, SOLY, fwCol, "fwp_sol", producing);
     svg += `<rect x="${SOLX - 8}" y="${SOLY - 9}" width="16" height="18" rx="2" fill="${salOk ? "#0a1e10" : C.alarm}" stroke="${salOk ? C.on : C.alarm}" stroke-width="1.5"/>`;
     svg += `<text x="${SOLX}" y="${SOLY + 4}" text-anchor="middle" fill="${salOk ? C.on : C.alarm}" font-size="7" font-weight="700">SOL</text>`;
 
     // FW TANK vessel
     const FTWX = SOLX + 30, FTWY = FPY - 40, FTWW = 65, FTWH = 80;
-    svg += pipe(SOLX + 8, SOLY, FTWX, SOLY, salOk ? fwCol : brinCol, "fw_tank_pipe", run && salOk);
-    svg += `<rect x="${FTWX}" y="${FTWY}" width="${FTWW}" height="${FTWH}" rx="4" fill="#07101a" stroke="${salOk ? fwCol : C.muted}" stroke-width="1.5"/>`;
+    svg += pipe(SOLX + 8, SOLY, FTWX, SOLY, fwCol, "fw_tank_pipe", toTank);
+    svg += `<rect data-device="fresh-water-tank" data-state="${toTank ? "receiving" : "isolated"}" x="${FTWX}" y="${FTWY}" width="${FTWW}" height="${FTWH}" rx="4" fill="#07101a" stroke="${salOk ? fwCol : C.muted}" stroke-width="1.5"/>`;
     svg += `<text x="${FTWX + FTWW / 2}" y="${FTWY + FTWH / 2 - 6}" text-anchor="middle" fill="${salOk ? fwCol : C.muted}" font-size="8" font-weight="700">FW</text>`;
     svg += `<text x="${FTWX + FTWW / 2}" y="${FTWY + FTWH / 2 + 6}" text-anchor="middle" fill="${salOk ? fwCol : C.muted}" font-size="8" font-weight="700">TANK</text>`;
     // Fill level
-    const ftFill = run && salOk ? Math.min(FTWH - 10, 10 + (prod / 1200) * 50) : 5;
+    const ftFill = toTank ? Math.min(FTWH - 10, 10 + (prod / 1200) * 50) : 5;
     svg += `<rect x="${FTWX + 4}" y="${FTWY + FTWH - 4 - ftFill}" width="${FTWW - 8}" height="${ftFill}" rx="2" fill="${fwCol}" opacity=".2"/>`;
-    svg += tipRect(FTWX, FTWY, FTWW, FTWH, `FW Tank  ${salOk ? "Receiving distillate" : "Isolated (salinity high)"}  Prod:${prod.toFixed(0)}L/h`);
+    svg += tipRect(FTWX, FTWY, FTWW, FTWH, `FW Tank  ${toTank ? "Receiving distillate" : "Tank isolated"}  Prod:${prod.toFixed(0)}L/h`);
 
     // ── RIGHT PANEL ───────────────────────────────────────────────────────
     svg += divider(PD, 22, H - 5);
@@ -2108,7 +2110,7 @@ const SCADA = (() => {
     // P2 (standby) pump — drawn above P1, shares same suction header
     const P2X_h = 160, P2Y_h = 155;
     svg += pipe(75, 155, P2X_h - 18, P2Y_h, wc, "src_p2h", p2Run);
-    svg += `<circle cx="${P2X_h}" cy="${P2Y_h}" r="20" fill="#06111e" stroke="${p2Run ? C.on : C.off}" stroke-width="2.5"/>`;
+    svg += `<circle data-device="hydrophore-P2" data-state="${p2Run ? "running" : "stopped"}" cx="${P2X_h}" cy="${P2Y_h}" r="20" fill="#06111e" stroke="${p2Run ? C.on : C.off}" stroke-width="2.5"/>`;
     svg += `<polygon points="${P2X_h - 9},${P2Y_h + 9} ${P2X_h - 9},${P2Y_h - 9} ${P2X_h + 11},${P2Y_h}" fill="${p2Run ? C.on : C.off}" opacity=".8"/>`;
     svg += `<text x="${P2X_h}" y="${P2Y_h + 33}" text-anchor="middle" fill="${C.text}" font-size="8">${L("PUMP P2")}</text>`;
     svg += tipRect(P2X_h - 22, P2Y_h - 22, 44, 44, `Pump P-2 [SBY]  ${p2Run ? "RUNNING" : "STOPPED"}`, [p2Run ? "stop_pump" : "start_pump", 2]);
@@ -2150,14 +2152,14 @@ const SCADA = (() => {
     svg += `<text x="${TX + TW / 2}" y="${TY - 36}" text-anchor="middle" fill="${C.pipe_steam}" font-size="8" font-weight="700">PI</text>`;
     svg += `<text x="${TX + TW / 2}" y="${TY - 54}" text-anchor="middle" fill="${pressOk ? C.on : C.alarm}" font-size="10" font-weight="700">${press.toFixed(1)} bar</text>`;
     svg += pipe(251, P1Y, TX - 10, P1Y, wc, "nrv_tank", p1Run);
-    svg += elbowH(TX - 10, P1Y, TX - 10, TY + TH - 30, wc, "tank_fill", p1Run);
-    svg += pipe(TX - 10, TY + TH - 30, TX, TY + TH - 30, wc, "tank_in", p1Run);
+    svg += elbowH(TX - 10, P1Y, TX - 10, TY + TH - 30, wc, "tank_fill", p1Run || p2Run);
+    svg += pipe(TX - 10, TY + TH - 30, TX, TY + TH - 30, wc, "tank_in", p1Run || p2Run);
     const DSX = TX + TW + 50;
-    svg += pipe(TX + TW, TY + TH * 0.7, DSX, TY + TH * 0.7, wc, "tank_dist", pressOk && p1Run);
+    svg += pipe(TX + TW, TY + TH * 0.7, DSX, TY + TH * 0.7, wc, "tank_dist", flow > .1 && press > .2);
     svg += `<rect x="${DSX}" y="${TY + 70}" width="12" height="${TH * 0.6}" rx="2" fill="#06111e" stroke="${pressOk ? wc : C.off}" stroke-width="1.5"/>`;
     [L("ACCOMM."), L("GALLEY"), L("ENGINE RM")].forEach((c, i) => {
       const cy = TY + 90 + i * 50;
-      svg += pipe(DSX + 12, cy, DSX + 60, cy, pressOk ? wc : C.off, `cons_${i}`, pressOk && p1Run);
+      svg += pipe(DSX + 12, cy, DSX + 60, cy, pressOk ? wc : C.off, `cons_${i}`, flow > .1 && press > .2);
       svg += `<rect x="${DSX + 60}" y="${cy - 14}" width="44" height="28" rx="3" fill="#06111e" stroke="${pressOk ? wc : C.off}" stroke-width="1" opacity=".7"/>`;
       svg += `<text x="${DSX + 82}" y="${cy + 1}" text-anchor="middle" fill="${pressOk ? C.textHi : C.muted}" font-size="7">${c}</text>`;
     });
@@ -2305,11 +2307,13 @@ const SCADA = (() => {
 
   function renderSteering(W, H, st, isModal) {
     const pfx = isModal ? "m_" : ""; const s = st || {};
-    const p1Run = !!s.pump_running, fbOk = !!s.feedback_ok;
+    const p1Run = !!s.pump_running, p2Run = !!s.pump2_running, fbOk = !!s.feedback_ok;
     const press = typeof s.hydraulic_pressure_bar === "number" ? s.hydraulic_pressure_bar : 180;
     const oil = typeof s.oil_level_pct === "number" ? s.oil_level_pct : 85;
     const rudder = typeof s.rudder_angle_deg === "number" ? s.rudder_angle_deg : 0;
     const ordered = typeof s.ordered_angle_deg === "number" ? s.ordered_angle_deg : 0;
+    const hydraulicFlow = p1Run || p2Run;
+    const indicationAvailable = fbOk || !!s.manual_mode;
     const pressOk = press >= 80, PD = W - 220;
     let svg = svgOpen(`${pfx}scada_svg`, W, H) + bg(W, H);
     svg += `<rect x="0" y="0" width="${W}" height="22" fill="#0b1828" opacity=".9"/>`;
@@ -2330,9 +2334,16 @@ const SCADA = (() => {
     svg += `<text x="${P1X}" y="${P1Y + 35}" text-anchor="middle" fill="${C.text}" font-size="8">${L("PUMP P1")}</text>`;
     svg += tipRect(P1X - 24, P1Y - 24, 48, 48, `Hyd. Pump HP-1  ${p1Run ? "RUNNING" : "STOPPED"}  Press:${press.toFixed(0)}bar`, p1Run ? "stop_pump" : "start_pump");
     svg += led(P1X + 28, P1Y - 28, p1Run, `${pfx}p1_led`);
-    svg += pipe(P1X + 22, P1Y, 460, P1Y, pressOk ? hc : C.off, "hp_manifold", p1Run);
+    const P2X = 165, P2Y = 325;
+    svg += elbowH(130, 255, P2X, P2Y - 17, hc, "hpu_p2", p2Run);
+    svg += `<circle data-device="steering-P2" data-state="${p2Run ? "running" : "stopped"}" cx="${P2X}" cy="${P2Y}" r="17"
+      fill="#06111e" stroke="${p2Run ? C.on : C.off}" stroke-width="2"/>`;
+    svg += `<text x="${P2X}" y="${P2Y + 3}" text-anchor="middle" fill="${C.text}" font-size="8">P2</text>`;
+    svg += pipe(P2X, P2Y + 17, P2X, P1Y, hc, "p2_manifold", p2Run);
+    svg += tipRect(P2X - 18, P2Y - 18, 36, 36, "Steering Pump P2", [p2Run ? "stop_pump" : "start_pump", 2]);
+    svg += pipe(P1X + 22, P1Y, 460, P1Y, pressOk ? hc : C.off, "hp_manifold", hydraulicFlow);
     svg += `<circle cx="300" cy="${P1Y - 20}" r="10" fill="#06111e" stroke="${pressOk ? hc : C.alarm}" stroke-width="1.5"/>`;
-    svg += pipe(300, P1Y, 300, P1Y - 20, pressOk ? hc : C.alarm, "pi_pipe", p1Run);
+    svg += pipe(300, P1Y, 300, P1Y - 20, pressOk ? hc : C.alarm, "pi_pipe", hydraulicFlow);
     svg += `<text x="300" y="${P1Y - 16}" text-anchor="middle" fill="${hc}" font-size="6" font-weight="700">PI</text>`;
     svg += `<text x="300" y="${P1Y - 34}" text-anchor="middle" fill="${pressOk ? C.on : C.alarm}" font-size="9" font-weight="700">${Math.round(press)} bar</text>`;
     const RAX = 350, RAY = 240, RAW = 155, RAH = 90;
@@ -2342,13 +2353,13 @@ const SCADA = (() => {
     svg += `<line x1="${RAX - 30}" y1="${RAY + RAH / 2}" x2="${RAX}" y2="${RAY + RAH / 2}" stroke="${pressOk ? hc : C.off}" stroke-width="6" stroke-linecap="round"/>`;
     svg += `<line x1="${RAX + RAW}" y1="${RAY + RAH / 2}" x2="${RAX + RAW + 30}" y2="${RAY + RAH / 2}" stroke="${pressOk ? hc : C.off}" stroke-width="6" stroke-linecap="round"/>`;
     svg += `<text x="${RAX + RAW / 2}" y="${RAY - 10}" text-anchor="middle" fill="${hc}" font-size="8">${L("2-RAM ACTUATOR")}</text>`;
-    svg += tipRect(RAX, RAY, RAW, RAH, `Rudder Actuator  ${rudder.toFixed(1)}°  Order:${ordered.toFixed(1)}°  ${fbOk ? "Feedback OK" : "NO FEEDBACK"}`);
-    svg += elbowH(460, P1Y, 460, RAY + RAH * 0.3, hc, "man_ram1", p1Run);
-    svg += pipe(460, RAY + RAH * 0.3, RAX + RAW, RAY + RAH * 0.3, hc, "man_ram2", p1Run);
+    svg += tipRect(RAX, RAY, RAW, RAH, `Rudder Actuator  ${rudder.toFixed(1)}°  Order:${ordered.toFixed(1)}°  ${fbOk ? "Feedback OK" : s.manual_mode ? "MANUAL" : "NO FEEDBACK"}`);
+    svg += elbowH(460, P1Y, 460, RAY + RAH * 0.3, hc, "man_ram1", hydraulicFlow);
+    svg += pipe(460, RAY + RAH * 0.3, RAX + RAW, RAY + RAH * 0.3, hc, "man_ram2", hydraulicFlow);
     // ── HYDRAULIC RETURN LINE (ram → HPU sump, physically required for closed loop) ──
     const retY = RAY + RAH * 0.7;
-    svg += pipe(RAX, retY, P1X + 22, retY, C.pipe_hyd, "hyd_ret_h", p1Run);
-    svg += elbowH(P1X + 22, retY, P1X + 22, 255, C.pipe_hyd, "hyd_ret_v", p1Run);
+    svg += pipe(RAX, retY, P1X + 22, retY, C.pipe_hyd, "hyd_ret_h", hydraulicFlow);
+    svg += elbowH(P1X + 22, retY, P1X + 22, 255, C.pipe_hyd, "hyd_ret_v", hydraulicFlow);
     svg += `<text x="${P1X + 26}" y="${retY - 5}" fill="${C.pipe_hyd}" font-size="8" opacity=".7">← RET.</text>`;
     const RSX = RAX + RAW / 2, RSY = RAY + RAH;
     svg += `<line x1="${RSX}" y1="${RSY}" x2="${RSX}" y2="${RSY + 50}" stroke="${pressOk ? C.on : C.off}" stroke-width="5" stroke-linecap="round"/>`;
@@ -2370,9 +2381,9 @@ const SCADA = (() => {
     const ordRad = ((ordered / 35) * 90 - 90) * Math.PI / 180;
     svg += `<line x1="${cxR}" y1="${cyR}" x2="${cxR + (rR - 8) * Math.cos(ordRad)}" y2="${cyR + (rR - 8) * Math.sin(ordRad)}" stroke="white" stroke-width="2" opacity=".5"/>`;
     const rudRad = ((rudder / 35) * 90 - 90) * Math.PI / 180;
-    svg += `<line x1="${cxR}" y1="${cyR}" x2="${cxR + (rR - 6) * Math.cos(rudRad)}" y2="${cyR + (rR - 6) * Math.sin(rudRad)}" stroke="${C.cyan}" stroke-width="3" filter="url(#glow_s)"/>`;
+    if (indicationAvailable) svg += `<line x1="${cxR}" y1="${cyR}" x2="${cxR + (rR - 6) * Math.cos(rudRad)}" y2="${cyR + (rR - 6) * Math.sin(rudRad)}" stroke="${C.cyan}" stroke-width="3" filter="url(#glow_s)"/>`;
     svg += `<circle cx="${cxR}" cy="${cyR}" r="4" fill="${C.cyan}"/>`;
-    svg += `<text x="${cxR}" y="${cyR + rR + 12}" text-anchor="middle" fill="${C.cyan}" font-size="12" font-weight="700">${rudder >= 0 ? "▶ " : "◀ "}${Math.abs(rudder).toFixed(1)}°</text>`;
+    svg += `<text x="${cxR}" y="${cyR + rR + 12}" text-anchor="middle" fill="${C.cyan}" font-size="12" font-weight="700">${indicationAvailable ? Math.abs(rudder).toFixed(1) + "°" : "—"}</text>`;
     svg += panelBox(PD + 5, 160, PW - 10, 65, "HYD. PRESSURE");
     svg += gauge(PD + 5 + (PW - 10) / 2, 197, 20, press, 0, 250, "", "", `${pfx}hyp`, 100, 80);
     svg += panelBox(PD + 5, 230, PW - 10, 40, "OIL LEVEL");
@@ -2381,7 +2392,7 @@ const SCADA = (() => {
     svg += `<rect x="${PD + 15}" y="250" width="${oilBW}" height="16" rx="3" fill="${oilC}" opacity=".6"/>`;
     svg += `<text x="${PD + PW / 2}" y="262" text-anchor="middle" fill="${oilC}" font-size="10" font-weight="700">${oil.toFixed(0)}%</text>`;
     svg += panelBox(PD + 5, 278, PW - 10, 70, "STATUS");
-    [[`Pump P1`, p1Run, false], [`Pressure OK`, pressOk, true], [`Feedback OK`, fbOk, true], [`Oil OK`, oil > 50, false]].forEach((it, i) => {
+    [[`Pump P1`, p1Run, false], [`Pump P2`, p2Run, false], [`Pressure OK`, pressOk, true], [`Feedback OK`, fbOk, true], [`Manual steering`, !!s.manual_mode, false]].forEach((it, i) => {
       const col = it[2] ? (it[1] ? C.on : C.alarm) : (it[1] ? C.on : C_INACTIVE_LED);
       svg += `<circle cx="${PD + 15}" cy="${301 + i * 13}" r="4" fill="${col}"/>`;
       svg += `<text x="${PD + 25}" y="${301 + i * 13 + 4}" fill="${it[1] ? C.textHi : C.muted}" font-size="8.5">${it[0]}</text>`;
@@ -2399,24 +2410,26 @@ const SCADA = (() => {
 
   function renderFCM(W, H, st, isModal) {
     const pfx = isModal ? "m_" : ""; const s = st || {};
-    const run = !!s.running, hOn = !!s.heater_on, viscOk = !!s.viscometer_ok;
+    const run = !!s.running && (!!s.supply_pump_running || !!s.standby_pump_running), hOn = !!s.heater_on, viscOk = !!s.viscometer_ok;
+    const primaryPump = !!s.supply_pump_running;
     const temp = typeof s.fuel_temp_c === "number" ? s.fuel_temp_c : 135;
     const visc = typeof s.viscosity_cst === "number" ? s.viscosity_cst : 11.8;
     const press = typeof s.pressure_bar === "number" ? s.pressure_bar : 6.0;
     const flow = typeof s.flow_ls === "number" ? s.flow_ls : 1.5;
-    const viscOkR = visc >= 8 && visc <= 15, PD = W - 220;
+    const viscOkR = s.on_diesel ? (visc >= 2 && visc <= 5) : (visc >= 10 && visc <= 15);
+    const PD = W - 220;
     let svg = svgOpen(`${pfx}scada_svg`, W, H) + bg(W, H);
     svg += `<rect x="0" y="0" width="${W}" height="22" fill="#0b1828" opacity=".9"/>`;
     svg += `<text x="10" y="15" fill="${C.pipe_fuel}" font-size="11" font-weight="700">FCM ONE  /  FUEL CONDITIONING MODULE (ALFA LAVAL)</text>`;
     const fc = C.pipe_fuel, sc = C.pipe_steam;
     svg += vessel(15, 190, 55, 120, L("HFO SERVICE TANK"), fc);
     const PX = 150, PY = 250;
-    svg += pipe(70, 250, PX - 20, PY, fc, "tank_pump", run);
-    svg += `<circle cx="${PX}" cy="${PY}" r="20" fill="#06111e" stroke="${run ? C.on : C.off}" stroke-width="3" ${run ? 'filter="url(#glow_s)"' : ""}/>`;
-    svg += `<polygon points="${PX - 9},${PY + 9} ${PX - 9},${PY - 9} ${PX + 11},${PY}" fill="${run ? C.on : C.off}" opacity=".8"/>`;
+    svg += pipe(70, 250, PX - 20, PY, fc, "tank_pump", primaryPump);
+    svg += `<circle cx="${PX}" cy="${PY}" r="20" fill="#06111e" stroke="${primaryPump ? C.on : C.off}" stroke-width="3" ${primaryPump ? 'filter="url(#glow_s)"' : ""}/>`;
+    svg += `<polygon points="${PX - 9},${PY + 9} ${PX - 9},${PY - 9} ${PX + 11},${PY}" fill="${primaryPump ? C.on : C.off}" opacity=".8"/>`;
     svg += `<text x="${PX}" y="${PY + 33}" text-anchor="middle" fill="${C.text}" font-size="8">${L("SUPPLY PUMP")}</text>`;
-    svg += tipRect(PX - 22, PY - 22, 44, 44, `Supply Pump SP-1  ${run ? "RUNNING" : "STOPPED"}  HP:${press.toFixed(1)}bar  LP:${(typeof s.lp_pressure_bar === "number" ? s.lp_pressure_bar : 4).toFixed(1)}bar`, run ? null : "start_pump");
-    svg += led(PX + 26, PY - 26, run, `${pfx}sp_led`);
+    svg += tipRect(PX - 22, PY - 22, 44, 44, `Supply Pump SP-1  ${primaryPump ? "RUNNING" : "STOPPED"}  HP:${press.toFixed(1)}bar  LP:${(typeof s.lp_pressure_bar === "number" ? s.lp_pressure_bar : 4).toFixed(1)}bar`, null);
+    svg += led(PX + 26, PY - 26, primaryPump, `${pfx}sp_led`);
     // Standby pump indicator — appears when standby auto-started
     if (!!s.standby_pump_running) {
       svg += `<circle cx="${PX + 32}" cy="${PY + 12}" r="9" fill="#06111e" stroke="${C.warn}" stroke-width="1.5" filter="url(#glow_s)"/>`;
@@ -2466,7 +2479,7 @@ const SCADA = (() => {
     svg += panelBox(PD + PW / 2 + 3, 135, PW / 2 - 8, 50, "FLOW");
     svg += digDisplay(PD + PW / 2 + 5, 155, PW / 2 - 10, 22, flow, "Ls", "", `${pfx}flow`, C.on);
     svg += panelBox(PD + 5, 192, PW - 10, 80, "STATUS");
-    [[`Supply Pump`, run, false], [`Heater ON`, hOn, false], [`Viscometer OK`, viscOk, true], [`Visc. 8-15 cSt`, viscOkR, true], [`Pressure OK`, press >= 3, true]].forEach((it, i) => {
+    [[`Primary pump`, primaryPump, false], [`Standby pump`, !!s.standby_pump_running, false], [s.viscometer_bypassed ? "Sensor bypass" : "Viscometer OK", !!s.viscometer_bypassed || viscOk, true], [`Viscosity in range`, viscOkR, true], [`Pressure OK`, press >= 3, true]].forEach((it, i) => {
       const col = it[2] ? (it[1] ? C.on : C.alarm) : (it[1] ? C.on : C_INACTIVE_LED);
       svg += `<circle cx="${PD + 15}" cy="${210 + i * 13}" r="4" fill="${col}"/>`;
       svg += `<text x="${PD + 25}" y="${210 + i * 13 + 4}" fill="${it[1] ? C.textHi : C.muted}" font-size="8.5">${it[0]}</text>`;
@@ -2499,7 +2512,7 @@ const SCADA = (() => {
     const swTin = typeof s.sw_temp_in_c === "number" ? s.sw_temp_in_c : 22;
     const swTout = typeof s.sw_temp_out_c === "number" ? s.sw_temp_out_c : 28;
     const fwT = typeof s.fw_temp_c === "number" ? s.fw_temp_c : 36;
-    const engOk = engT <= 42, PD = W - 220;
+    const engOk = fwT <= 42, PD = W - 220;
     let svg = svgOpen(`${pfx}scada_svg`, W, H) + bg(W, H);
     svg += `<rect x="0" y="0" width="${W}" height="22" fill="#0b1828" opacity=".9"/>`;
     svg += `<text x="10" y="15" fill="${C.pipe_water}" font-size="11" font-weight="700">СИСТЕМА ОХОЛОДЖЕННЯ  /  SEAWATER COOLING SYSTEM</text>`;
@@ -2520,12 +2533,12 @@ const SCADA = (() => {
     svg += `<circle cx="${P1X}" cy="${P1Y}" r="20" fill="#06111e" stroke="${p1 ? C.on : C.off}" stroke-width="2.5" ${p1 ? 'filter="url(#glow_s)"' : ""}/>`;
     svg += `<polygon points="${P1X - 9},${P1Y + 9} ${P1X - 9},${P1Y - 9} ${P1X + 11},${P1Y}" fill="${p1 ? C.on : C.off}" opacity=".8"/>`;
     svg += `<text x="${P1X}" y="${P1Y + 33}" text-anchor="middle" fill="${C.text}" font-size="8">${L("SW PUMP P1")}</text>`;
-    svg += tipRect(P1X - 22, P1Y - 22, 44, 44, `SW Pump P-1  ${p1 ? "RUNNING" : "STOPPED"}  Flow:${flow.toFixed(0)}L/s`, [p1 ? "stop_pump" : "start_pump", "P1"]);
+    svg += tipRect(P1X - 22, P1Y - 22, 44, 44, `SW Pump P-1  ${s.p1_stage ?? "stopped"}  Flow:${(s.p1_flow_ls ?? 0).toFixed(1)}L/s`, [p1 ? "stop_pump" : "start_pump", "P1"]);
     svg += led(P1X + 26, P1Y - 26, p1, `${pfx}p1_led`);
     svg += `<circle cx="${P2X}" cy="${P2Y}" r="20" fill="#06111e" stroke="${p2 ? C.on : C.off}" stroke-width="2.5" ${p2 ? 'filter="url(#glow_s)"' : ""}/>`;
     svg += `<polygon points="${P2X - 9},${P2Y + 9} ${P2X - 9},${P2Y - 9} ${P2X + 11},${P2Y}" fill="${p2 ? C.on : C.off}" opacity=".8"/>`;
     svg += `<text x="${P2X}" y="${P2Y + 33}" text-anchor="middle" fill="${C.text}" font-size="8">${L("SW PUMP P2")}</text>`;
-    svg += tipRect(P2X - 22, P2Y - 22, 44, 44, `SW Pump P-2 [SBY]  ${p2 ? "RUNNING" : "STOPPED"}`, [p2 ? "stop_pump" : "start_pump", "P2"]);
+    svg += tipRect(P2X - 22, P2Y - 22, 44, 44, `SW Pump P-2 [SBY]  ${s.p2_stage ?? "stopped"}  Flow:${(s.p2_flow_ls ?? 0).toFixed(1)}L/s`, [p2 ? "stop_pump" : "start_pump", "P2"]);
     svg += led(P2X + 26, P2Y - 26, p2, `${pfx}p2_led`);
     // FIX-CSF-PIPE: Replace thin rect manifold with proper T-junction piping
     // P1 and P2 discharges meet at vertical header x=240, then elbow to cooler
@@ -2583,7 +2596,7 @@ const SCADA = (() => {
     svg += `<text x="${PD + PW / 2}" y="220" text-anchor="middle" fill="${uaCol}" font-size="9" font-weight="700">${(ua * 100).toFixed(0)}% ${ua > 0.7 ? "CLEAN" : ua > 0.5 ? "FOULING" : "FOUL"}</text>`;
     // FIX: STATUS panel starts after UA panel, items use correct y offsets
     svg += panelBox(PD + 5, 244, PW - 10, 72, "STATUS");
-    [[`SW Pump P1`, p1, false], [`SW Pump P2 (SBY)`, p2, false], [`Engine Temp <42°C`, engOk, true], [`Cooler UA OK`, ua > 0.5, true]].forEach((it, i) => {
+    [[`SW Pump P1`, p1, false], [`SW Pump P2 (SBY)`, p2, false], [`FW Supply ≤42°C`, engOk, true], [`Cooler UA OK`, ua > 0.5, true]].forEach((it, i) => {
       const col = it[2] ? (it[1] ? C.on : C.alarm) : (it[1] ? C.on : C_INACTIVE_LED);
       svg += `<circle cx="${PD + 15}" cy="${265 + i * 13}" r="4" fill="${col}"/>`;
       svg += `<text x="${PD + 25}" y="${265 + i * 13 + 4}" fill="${it[1] ? C.textHi : C.muted}" font-size="8.5">${it[0]}</text>`;

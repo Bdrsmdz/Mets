@@ -93,10 +93,10 @@
         },
         {
           "id": "SYNC_DG2",
-          "en": "Match DG2 frequency to bus using governor (synchroscope)",
+          "en": "Confirm standby generator readiness for the dead bus.",
           "pts": 15,
           "critical": false,
-          "ua": "Синхронізувати ДГ2 за допомогою синхроноскопа"
+          "ua": "Підтвердьте готовність резервного ДГ до підключення до знеструмлених шин."
         },
         {
           "id": "CLOSE_CB2",
@@ -206,10 +206,10 @@
         },
         {
           "id": "TRANSFER_LOAD",
-          "en": "Transfer load to DG2 — reduce DG1 load to zero",
+          "en": "Unload DG1 onto DG2 before opening CB1.",
           "pts": 10,
           "critical": false,
-          "ua": "Перевести навантаження на ДГ2"
+          "ua": "Перенесіть навантаження з ДГ1 на ДГ2 перед розмиканням CB1."
         },
         {
           "id": "OPEN_CB1",
@@ -296,10 +296,10 @@
         },
         {
           "id": "TRANSFER_LOAD",
-          "en": "Balance load equally between both generators",
+          "en": "Enable load sharing and verify that neither generator is overloaded.",
           "pts": 10,
           "critical": false,
-          "ua": "Збалансувати навантаження між ДГ"
+          "ua": "Увімкніть розподіл навантаження і перевірте відсутність перевантаження обох ДГ."
         },
         {
           "id": "VERIFY_FREQUENCY",

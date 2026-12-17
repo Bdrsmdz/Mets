@@ -16,6 +16,7 @@ class BoilerState:
     feed_pump_2_running: bool = False
     flue_temp_c: float = 280.0
     steam_demand_kg_s: float = 0.15
+    firing_rate_pct: float = 40.0
     safety_valve_lifted: bool = False
     burner_locked_out: bool = False
     purge_remaining_s: float = 0.0
@@ -51,14 +52,15 @@ class BoilerPhysics:
             if self.s.purge_remaining_s == 0.0:
                 self.s.purge_completed = True
                 self.s.burner_locked_out = False
-        if self.s._fuel_valve_stuck and self.s.running and self.s.flame_on:
+        firing = self.s.running and self.s.fuel_valve_open and self.s.flame_on and not self.s.burner_locked_out
+        steam_generation = 0.45 * self.s.firing_rate_pct / 100 if firing else 0.0
+        if self.s._fuel_valve_stuck and firing:
             target_p = self.SAFETY_VALVE_BAR + 1.5
-        elif self.s.running and self.s.fuel_valve_open and self.s.flame_on and not self.s.burner_locked_out:
-            target_p = self.NOMINAL_PRESSURE_BAR + self.s.steam_demand_kg_s * 3.0
+        elif firing:
+            target_p = self.NOMINAL_PRESSURE_BAR + (steam_generation - self.s.steam_demand_kg_s - 0.03) * 9.0
         else:
-            target_p = max(0.0, self.s.steam_pressure_bar - 0.05 * dt_s)
+            target_p = 0.0
         self.s.steam_pressure_bar += (target_p - self.s.steam_pressure_bar) / self.TAU_PRESSURE * dt_s
-        self.s.steam_pressure_bar -= self.s.steam_demand_kg_s * 0.05 * dt_s
         self.s.steam_pressure_bar = max(0.0, self.s.steam_pressure_bar)
 
         # FIX #11: Safety valve with confirmation timer (hysteresis)
@@ -66,18 +68,16 @@ class BoilerPhysics:
             self.s._safety_valve_timer_s = min(3.0, self.s._safety_valve_timer_s + dt_s)
             if self.s._safety_valve_timer_s >= 1.0:
                 self.s.safety_valve_lifted = True
-                self.s.steam_pressure_bar -= 0.5 * dt_s
         elif self.s.steam_pressure_bar < self.SAFETY_VALVE_BAR - 0.5:
             self.s._safety_valve_timer_s = 0.0
             self.s.safety_valve_lifted = False
+        if self.s.safety_valve_lifted:
+            self.s.steam_pressure_bar -= 0.5 * dt_s
 
-        steam_consumption = 0.10 * dt_s if self.s.flame_on else 0.02 * dt_s
-        feed_rate = 0.0
-        if self.s.feed_pump_running:
-            feed_rate += 0.10 * dt_s
-        if self.s.feed_pump_2_running:
-            feed_rate += 0.10 * dt_s
-        self.s.water_level_pct += feed_rate - steam_consumption
+        steam_consumption = 0.1 * steam_generation / 0.18
+        feed_capacity = 0.25 * (self.s.feed_pump_running + self.s.feed_pump_2_running)
+        feed_rate = min(feed_capacity, max(0.0, steam_consumption + (60.0 - self.s.water_level_pct) * .015))
+        self.s.water_level_pct += (feed_rate - steam_consumption) * dt_s
         self.s.water_level_pct = max(0.0, min(100.0, self.s.water_level_pct))
 
         target_flue = 280.0 if self.s.flame_on and not self.s.burner_locked_out else 45.0
@@ -91,8 +91,10 @@ class BoilerPhysics:
         self.s.steam_pressure_bar  = max(0.0, min(self.s.steam_pressure_bar,  self.SAFETY_VALVE_BAR + 2.0))
         self.s.water_level_pct     = max(0.0, min(self.s.water_level_pct, 100.0))
         self.s.flue_temp_c         = max(0.0, min(self.s.flue_temp_c, 600.0))
-        if self.s.water_level_pct <= 0.0:
+        if self.s.water_level_pct <= self.SCRAM_WATER_PCT:
             self.s.flame_on  = False
+            self.s.fuel_valve_open = False
+            self.s.burner_locked_out = True
             self.s.steam_pressure_bar = max(0.0, self.s.steam_pressure_bar)
 
         return self._eval_alarms()
@@ -146,6 +148,9 @@ class BoilerPhysics:
             "flue_temp_c": round(self.s.flue_temp_c, 1),
             "safety_valve_lifted": self.s.safety_valve_lifted,
             "burner_locked_out": self.s.burner_locked_out,
+            "purge_remaining_s": round(self.s.purge_remaining_s, 1),
+            "firing_rate_pct": self.s.firing_rate_pct if self.s.flame_on else 0.0,
+            "steam_demand_kg_s": self.s.steam_demand_kg_s,
         }
 
     def inject_flame_failure(self):

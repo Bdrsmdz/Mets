@@ -52,7 +52,9 @@ class AssessmentRules:
     @staticmethod
     def check_auto_advance(state, procedure) -> None:
         ack_done = any(s.step_id == "ACK_ALARM" and s.done for s in procedure._steps)
-        if (ack_done and state.suction_pressure_bar > 2.0
-                and state.condenser_pressure_bar < 16.0
-                and state.compressor_running):
+        operating = state.compressor_running and state.suction_pressure_bar > 2.0 and state.condenser_pressure_bar < 16.0
+        isolated = (not state.compressor_running and not state.refrigerant_leak
+                    and any(step.step_id == "ISOLATE_LEAK" and step.done for step in procedure._steps)
+                    and abs(state.condenser_pressure_bar - state.suction_pressure_bar) < 0.5)
+        if ack_done and (operating or isolated):
             procedure.auto_mark_done("VERIFY_PRESSURES")

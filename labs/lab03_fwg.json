@@ -188,11 +188,18 @@
           "ua": "Запустити резервний ежекторний насос"
         },
         {
+          "id": "RESTART_PRODUCTION",
+          "en": "Restart production after correcting the fault.",
+          "ua": "Відновіть виробництво після усунення несправності.",
+          "pts": 10,
+          "critical": false
+        },
+        {
           "id": "VERIFY_SALINITY",
-          "en": "Confirm salinity < 5 ppm before diverting to FW tank",
+          "en": "Verify that distillate below 5 ppm is reaching the fresh-water tank.",
           "pts": 15,
           "critical": false,
-          "ua": "Переконатися що соленість < 5 ppm перед подачею в танк"
+          "ua": "Підтвердьте надходження дистиляту з солоністю нижче 5 ppm до танка прісної води."
         },
         {
           "id": "LOG_FAULT",
@@ -255,11 +262,18 @@
           "ua": "Перевірити та очистити трубний пучок"
         },
         {
+          "id": "RESTART_PRODUCTION",
+          "en": "Restart production after correcting the fault.",
+          "ua": "Відновіть виробництво після усунення несправності.",
+          "pts": 10,
+          "critical": false
+        },
+        {
           "id": "VERIFY_SALINITY",
-          "en": "Confirm salinity < 5 ppm before resuming production",
+          "en": "Verify that distillate below 5 ppm is reaching the fresh-water tank.",
           "pts": 15,
           "critical": false,
-          "ua": "Переконатися що соленість < 5 ppm"
+          "ua": "Підтвердьте надходження дистиляту з солоністю нижче 5 ppm до танка прісної води."
         },
         {
           "id": "LOG_FAULT",
@@ -322,11 +336,18 @@
           "ua": "Відновити температуру охолоджувальної води вище 65°C"
         },
         {
+          "id": "RESTART_PRODUCTION",
+          "en": "Restart production after correcting the fault.",
+          "ua": "Відновіть виробництво після усунення несправності.",
+          "pts": 10,
+          "critical": false
+        },
+        {
           "id": "VERIFY_SALINITY",
-          "en": "Confirm salinity < 5 ppm when production resumes",
+          "en": "Verify that distillate below 5 ppm is reaching the fresh-water tank.",
           "pts": 15,
           "critical": false,
-          "ua": "Переконатися що соленість < 5 ppm при відновленні"
+          "ua": "Підтвердьте надходження дистиляту з солоністю нижче 5 ppm до танка прісної води."
         },
         {
           "id": "LOG_FAULT",

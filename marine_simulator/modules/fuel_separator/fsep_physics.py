@@ -11,6 +11,7 @@ class FuelSepState:
     sludge_level_pct: float = 5.0
     heater_on: bool = True
     motor_fault: bool = False
+    standby_selected: bool = False
     water_transducer_ok: bool = True
     _low_speed_latched: bool = False
     _high_sludge_latched: bool = False
@@ -68,7 +69,7 @@ class FuelSepPhysics:
         return {"running": self.s.running, "bowl_speed_rpm": round(self.s.bowl_speed_rpm, 0),
                 "fuel_temp_c": round(self.s.fuel_temp_c, 1), "clean_fuel_flow_ls": round(self.s.clean_fuel_flow_ls, 3),
                 "sludge_level_pct": round(self.s.sludge_level_pct, 1), "heater_on": self.s.heater_on,
-                "motor_fault": self.s.motor_fault}
+                "motor_fault": self.s.motor_fault, "standby_selected": self.s.standby_selected}
 
     def inject_motor_fault(self): self.s.motor_fault = True
     def inject_heater_failure(self): self.s.heater_on = False

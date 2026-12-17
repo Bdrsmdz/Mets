@@ -30,7 +30,7 @@ else:
 STATIC_DIR = _BASE / "web_ui"
 LABS_DIR = _BASE / "labs"
 EXAMS_DIR = _BASE / "exams"
-VERSION = "2.2"
+VERSION = "2.3"
 HOST = "127.0.0.1"
 # FIX WINDOWS: Force UTF-8 output so Unicode chars work on any Windows console
 import io as _io
@@ -119,8 +119,14 @@ _ACTION_STATE_GUARDS = {
     ("boiler", "stop_boiler"): lambda st, args: "Boiler already stopped" if not st.get("running") else None,
     ("oily_water_separator", "start_separator"): lambda st, args: "Separator already running" if st.get("running") else None,
     ("oily_water_separator", "stop_separator"): lambda st, args: "Separator already stopped" if not st.get("running") else None,
+    ("oily_water_separator", "clean_separator"): lambda st, args: "Stop the separator before cleaning" if st["separator_running"] else None,
     ("refrigeration", "start_compressor"): lambda st, args: "Compressor already running" if st.get("compressor_running") else None,
     ("refrigeration", "stop_compressor"): lambda st, args: "Compressor already stopped" if not st.get("compressor_running") else None,
+    ("fw_generator", "check_tubes"): lambda st, args: "Stop production before checking the tubes" if st["running"] else None,
+    ("fw_generator", "start_production"): lambda st, args: "Restore ejector, tube integrity and heating before restarting" if not st["ejector_running"] or st["tube_condition"] < .8 or st["jw_temp_c"] <= 65 else None,
+    ("boiler", "increase_firing"): lambda st, args: "Light the burner before increasing firing" if not st["flame_on"] else None,
+    ("diesel_generator", "transfer_load"): lambda st, args: "Close CB2 before transferring load" if not st["dg2_cb_closed"] else None,
+    ("steering_gear", "set_rudder_order"): lambda st, args: "Select manual steering after feedback loss" if not st["feedback_ok"] and not st["manual_mode"] else None,
 }
 
 MODULE_REGISTRY = {
@@ -490,13 +496,10 @@ def _build_training_state(run, module_id: str, mode: str, state: dict) -> dict:
     }
 
 def _check_action_guard(module_id: str, action: str, args: list, state: dict) -> Optional[str]:
+    if module_id != "diesel_generator" and not state.get("power_available", True) and action.startswith(("start_", "restore_", "relight_")):
+        return "No power available. Restore power in the generator lab first"
     guard = _ACTION_STATE_GUARDS.get((module_id, action))
-    if guard is None:
-        return None
-    try:
-        return guard(state, args)
-    except Exception:
-        return None
+    return guard(state, args) if guard else None
 
 def _check_physics_alarms(run):
     rules = (
@@ -588,7 +591,7 @@ MODULE_ACTIONS = {
                       "check_condenser", "isolate_leak"},
     "fuel_separator": {"switch_standby", "restore_heating", "discharge_sludge"},
     "hydrophore": {"start_pump", "stop_pump", "recharge_air", "reduce_demand"},
-    "fw_generator": {"stop_production", "restore_ejector", "check_tubes", "increase_jw_temp"},
+    "fw_generator": {"start_production", "stop_production", "restore_ejector", "check_tubes", "increase_jw_temp"},
     "steering_gear": {"start_pump", "stop_pump", "switch_manual", "inform_bridge",
                       "isolate_leak", "set_rudder_order"},
     "fuel_conditioning": {"restore_heating", "start_pump", "bypass_viscometer"},
@@ -644,6 +647,10 @@ async def _tick_loop(w, run):
             _run_timeline_events(run)
             mid = run.lab
             state = run.modules[mid].get_state()
+            state["blocked_controls"] = {
+                action: reason for action in sorted(MODULE_ACTIONS[mid])
+                if (reason := _check_action_guard(mid, action, [], state))
+            }
             procedure = state.get("procedure") or {}
             exam = run.exam
             alarms = list(run.alarms)
@@ -800,8 +807,6 @@ async def _dispatch(w, msg, run):
                                   "alarm_id": mod.get_state()["procedure"]["last_acked_alarm_id"]})
     elif action not in (COMMON_ACTIONS | MODULE_ACTIONS[mid]) or not _valid_action_args(mid, action, args):
         await _error(w, "Unknown control or invalid arguments")
-    elif mid != "diesel_generator" and not run.engine.power_available and action.startswith(("start_", "restore_", "relight_")):
-        await _error(w, "No power available. Restore power in the generator lab first")
     else:
         problem = _check_action_guard(mid, action, args, mod.get_state())
         if problem:

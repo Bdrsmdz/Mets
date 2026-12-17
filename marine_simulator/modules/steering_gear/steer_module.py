@@ -20,6 +20,8 @@ class SteerState:
     oil_level_pct:          float = 85.0
     oil_temp_c:             float = 38.0
     feedback_ok:            bool  = True
+    manual_mode:            bool  = False
+    test_order_issued:      bool  = False
     oil_leak:               bool  = False
     subsystem_isolated:     bool  = False
     _low_pressure_latched:    bool = False
@@ -45,7 +47,7 @@ class SteerPhysics:
     def step(self, dt_s: float) -> list:
         s = self.s
         pumps_active = (1 if s.pump_running else 0) + (1 if s.pump2_running else 0)
-        if pumps_active > 0 and s.hydraulic_pressure_bar > self.LOW_PRESSURE_BAR:
+        if pumps_active > 0 and s.hydraulic_pressure_bar > self.LOW_PRESSURE_BAR and (s.feedback_ok or s.manual_mode):
             rate = (self.RUDDER_RATE_2PUMPS if pumps_active >= 2 else self.RUDDER_RATE_1PUMP) * dt_s
             diff = s.ordered_angle_deg - s.rudder_angle_deg
             move = max(-rate, min(rate, diff))
@@ -57,17 +59,15 @@ class SteerPhysics:
             s.hydraulic_pressure_bar, s.oil_level_pct = apply_fluid_pressure_bernoulli_leak(
                 s.hydraulic_pressure_bar, s.oil_level_pct, dt_s, orifice_coeff=0.02)
         elif s.subsystem_isolated:
-            reduced_p = self.NOMINAL_PRESSURE_BAR * 0.6
+            reduced_p = target_p * 0.6
             s.hydraulic_pressure_bar += (reduced_p - s.hydraulic_pressure_bar) / self.TAU_P * dt_s
         else:
             s.hydraulic_pressure_bar += (target_p - s.hydraulic_pressure_bar) / self.TAU_P * dt_s
         s.hydraulic_pressure_bar = max(0.0, min(s.hydraulic_pressure_bar, 250.0))
         s.oil_level_pct          = max(0.0, min(s.oil_level_pct, 100.0))
 
-        if pumps_active > 0:
-            s.oil_temp_c = min(s.oil_temp_c + 0.005 * dt_s * pumps_active, self.MAX_OIL_TEMP_C)
-        else:
-            s.oil_temp_c += (38.0 - s.oil_temp_c) * 0.001 * dt_s
+        oil_target = 38.0 + 4.0 * pumps_active
+        s.oil_temp_c += (oil_target - s.oil_temp_c) / 70.0 * dt_s
 
         return self._eval_alarms()
 
@@ -112,6 +112,8 @@ class SteerPhysics:
             "pump_running":           s.pump_running,
             "pump2_running":          s.pump2_running,
             "feedback_ok":            s.feedback_ok,
+            "manual_mode":            s.manual_mode,
+            "oil_leak":               s.oil_leak,
             "subsystem_isolated":     s.subsystem_isolated,
         }
 
@@ -202,12 +204,11 @@ class AssessmentRules:
     def check_auto_advance(state, procedure) -> None:
         pumps_ok = state.pump_running or state.pump2_running
         ack_done = any(s.step_id == "ACK_ALARM" and s.done for s in procedure._steps)
-        if ack_done and state.hydraulic_pressure_bar > 90.0 and pumps_ok:
+        response_verified = state.test_order_issued and abs(state.ordered_angle_deg - state.rudder_angle_deg) <= 1.0
+        if ack_done and state.hydraulic_pressure_bar > 90.0 and pumps_ok and response_verified:
             procedure.auto_mark_done("VERIFY_RUDDER")
         if ack_done and not state.oil_leak:
             procedure.auto_mark_done("ISOLATE_LEAK")
-        if ack_done and state.feedback_ok:
-            procedure.auto_mark_done("SWITCH_MANUAL")
         # FIX BUG-5: Was checking pump_running (pump 1) — should be pump2_running.
         # In steer_pump_fail pump1 is always False so this condition never fired.
         # FIX BUG-B: Guard against calling auto_mark_done for START_PUMP2 in scenarios
@@ -231,6 +232,7 @@ class SteeringModule(BaseLabModule):
     def _apply_power_state(self, available: bool):
         if not available:
             self._physics.s.pump_running = False
+            self._physics.s.pump2_running = False
 
     def start_pump(self, pump_num: int = 1):
         if pump_num == 2:
@@ -259,10 +261,15 @@ class SteeringModule(BaseLabModule):
         self._procedure.mark_done("ISOLATE_LEAK")
 
     def switch_manual(self):
+        self._physics.s.manual_mode = True
         self._procedure.mark_done("SWITCH_MANUAL")
 
     def set_rudder_order(self, angle_deg: float):
-        self._physics.s.ordered_angle_deg = max(-35.0, min(35.0, float(angle_deg)))
+        state = self._physics.s
+        if not (state.feedback_ok or state.manual_mode):
+            return
+        state.ordered_angle_deg = max(-35.0, min(35.0, float(angle_deg)))
+        state.test_order_issued = abs(state.ordered_angle_deg - state.rudder_angle_deg) > 1.0
 
     def inform_bridge(self):
         self._procedure.mark_done("NOTIFY_BRIDGE")

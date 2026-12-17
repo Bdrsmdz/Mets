@@ -110,6 +110,7 @@ class TrainingSessionTests(unittest.IsolatedAsyncioTestCase):
         self.tick(8)
         await self.command("stop_production")
         await self.command("check_tubes")
+        await self.command("start_production")
         self.tick(60)
         await self.finish_practical()
 

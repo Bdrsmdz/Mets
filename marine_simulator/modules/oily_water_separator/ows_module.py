@@ -31,14 +31,20 @@ class OWSModule(BaseLabModule):
                     f"MARPOL_ILLEGAL_DISCHARGE_{self._physics.s.oil_content_ppm:.1f}_PPM"
                 )
 
+    def _apply_power_state(self, available: bool):
+        if not available:
+            self.stop_separator()
+
     def start_separator(self):
         self._physics.s.running = True
         self._physics.s.separator_running = True
+        self._physics.s.bilge_pump_running = True
         self._procedure.mark_done("RESTART_SYSTEM")
 
     def stop_separator(self):
         self._physics.s.running = False
         self._physics.s.separator_running = False
+        self._physics.s.bilge_pump_running = False
         self._physics.s.three_way_valve_overboard = False
 
     def switch_recirculate(self):
@@ -50,8 +56,7 @@ class OWSModule(BaseLabModule):
     def switch_overboard(self):
         if not self._physics.s.monitor_functioning or self._physics.s.oil_content_ppm > self._physics.PPM_OVERBOARD_LIMIT:
             # FIX #7: Stop separator + hard fail on illegal discharge attempt
-            self._physics.s.running = False
-            self._physics.s.separator_running = False
+            self.stop_separator()
             if not self._procedure.hard_fail:
                 self._procedure.trigger_hard_fail(
                     f"ILLEGAL_DISCHARGE_ATTEMPTED_AT_"
@@ -67,6 +72,7 @@ class OWSModule(BaseLabModule):
         self._procedure.mark_done("RESTORE_HEATING")
 
     def clean_separator(self):
+        if self._physics.s.separator_running:
+            return
         self._physics.s.disc_stack_condition = 1.0
-        self._physics.s.separator_running = False
         self._procedure.mark_done("CLEAN_SEPARATOR")

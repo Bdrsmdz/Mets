@@ -34,6 +34,7 @@ class DGState:
     load_kw:        float = 180.0
     bus_live:       bool  = True
     blackout:       bool  = False
+    load_transfer:  str   = ""
     # FIX PH-4: removed global governor_fault — now lives on each GeneratorState
     _blackout_latched:  bool = False
     _overload_latched:  bool = False
@@ -68,6 +69,8 @@ class DGPhysics:
             gens_on.append(s.dg1)
         if s.dg2.running and s.dg2.cb_closed:
             gens_on.append(s.dg2)
+        if len(gens_on) < 2:
+            s.load_transfer = ""
 
         if gens_on:
             s.bus_live = True
@@ -78,14 +81,23 @@ class DGPhysics:
             gov_penalty = 3.0 if any(g.governor_fault for g in gens_on) else 0.0
             target_hz = self.NOMINAL_HZ - gov_penalty
             target_v  = self.NOMINAL_V
-            per_gen_kw = s.load_kw / max(1, len(gens_on))
-            for g in gens_on:
-                g.load_kw += (per_gen_kw - g.load_kw) / self.TAU * dt_s
+            if s.load_transfer == "share":
+                targets = (s.load_kw / 2, s.load_kw / 2)
+            elif s.load_transfer == "dg2" or not (s.dg1.running and s.dg1.cb_closed):
+                targets = (0, s.load_kw)
+            else:
+                targets = (s.load_kw, 0)
         else:
             s.bus_live = False
             s.blackout = True
             target_hz  = 0.0
             target_v   = 0.0
+            targets = (0, 0)
+        for generator, target in zip((s.dg1, s.dg2), targets):
+            if generator.running and generator.cb_closed:
+                generator.load_kw += (target - generator.load_kw) / self.TAU * dt_s
+            else:
+                generator.load_kw = 0.0
 
         s.frequency_hz += (target_hz - s.frequency_hz) / self.TAU * dt_s
         s.voltage_v    += (target_v  - s.voltage_v)    / self.TAU * dt_s
@@ -109,10 +121,11 @@ class DGPhysics:
             s._blackout_latched = False
             ev.append(("DG_BLACKOUT", 0))
 
-        if s.load_kw > self.OVERLOAD_KW and not s._overload_latched:
+        overloaded = max(s.dg1.load_kw, s.dg2.load_kw) > self.OVERLOAD_KW
+        if overloaded and not s._overload_latched:
             s._overload_latched = True
             ev.append(("DG_OVERLOAD", 2))
-        elif s.load_kw <= self.OVERLOAD_KW and s._overload_latched:
+        elif not overloaded and s._overload_latched:
             s._overload_latched = False
             ev.append(("DG_OVERLOAD", 0))
 
@@ -134,12 +147,16 @@ class DGPhysics:
             "dg1_rpm":           round(s.dg1.speed_rpm, 0),
             "dg1_load_kw":       round(s.dg1.load_kw, 1),
             "dg1_governor_fault": s.dg1.governor_fault,
+            "dg1_cb_closed":     s.dg1.cb_closed,
             "dg2_running":       s.dg2.running,
             "dg2_rpm":           round(s.dg2.speed_rpm, 0),
             "dg2_load_kw":       round(s.dg2.load_kw, 1),
+            "dg2_cb_closed":     s.dg2.cb_closed,
+            "dg2_synchronized":  s.dg2.sync_confirmed,
             "frequency_hz":      round(s.frequency_hz, 2),
             "voltage_v":         round(s.voltage_v, 1),
-            "load_kw":           round(s.load_kw, 1),
+            "load_kw":           round(s.dg1.load_kw + s.dg2.load_kw, 1),
+            "demand_kw":         round(s.load_kw, 1),
             "bus_live":          s.bus_live,
             "blackout":          s.blackout,
             # Expose sync readiness so UI can show a "ready to sync" indicator
@@ -153,6 +170,7 @@ class DGPhysics:
         self.s.dg1.running   = False
         self.s.dg1.cb_closed = False
         self.s.dg1.fault     = True
+        self.s.dg1.load_kw   = 0.0
 
     def inject_governor_fault(self):
         # FIX PH-4: set fault only on DG1, not the global flag
@@ -218,11 +236,13 @@ class DGAssessmentRules:
     def check_auto_advance(state_dict: dict, procedure) -> None:
         # FIX-SCORE-2: VERIFY_FREQUENCY gates behind ACK — DG1 starts at 50Hz/400V.
         ack_done = any(s.step_id == "ACK_ALARM" and s.done for s in procedure._steps)
-        if (ack_done and state_dict.get("frequency_hz", 0) > 49.0
+        overload_cleared = max(state_dict["dg1_load_kw"], state_dict["dg2_load_kw"]) <= DGPhysics.OVERLOAD_KW
+        if (ack_done and overload_cleared and state_dict.get("frequency_hz", 0) > 49.0
                 and state_dict.get("voltage_v", 0) > 370.0):
             procedure.auto_mark_done("VERIFY_FREQUENCY")
         # FIX BUG-10: gate behind ack_done — prevents auto-credit before student acts
-        if ack_done and state_dict.get("dg2_running") and state_dict.get("voltage_v", 0) > 370.0:
+        load_restored = state_dict["dg2_cb_closed"] and state_dict["load_kw"] >= .9 * state_dict["demand_kw"]
+        if ack_done and load_restored and state_dict.get("voltage_v", 0) > 370.0:
             procedure.auto_mark_done("RESTORE_LOAD")
 
 
@@ -261,6 +281,8 @@ class DGModule(BaseLabModule):
     # ── Operator actions ───────────────────────────────────────────────
     def start_dg(self, gen_num: int = 1):
         g = self._physics.s.dg1 if gen_num == 1 else self._physics.s.dg2
+        if g.fault:
+            return
         g.running = True
         if gen_num == 2:
             self._procedure.mark_done("START_DG2")
@@ -299,4 +321,9 @@ class DGModule(BaseLabModule):
             self._procedure.mark_done("SYNC_DG2")
 
     def transfer_load(self):
+        state = self._physics.s
+        if not state.dg2.cb_closed or not state.dg2.running:
+            return
+        if state.dg1.cb_closed and state.dg1.running:
+            state.load_transfer = "dg2" if state.dg1.governor_fault else "share"
         self._procedure.mark_done("TRANSFER_LOAD")

@@ -100,6 +100,7 @@ const MODULE_CONFIG = {
       {key:"jacket_water_temp_c", label:"JW Temp",       unit:"°C",  max:100},
     ],
     controls: [
+      {action:"start_production", label:"Restart Production", type:"start"},
       {action:"stop_production",  label:"Stop Production",   type:"stop"},
       {action:"restore_ejector",  label:"Restore Ejector",   type:"start"},
       {action:"check_tubes",      label:"Check Tubes",       type:"action"},
@@ -838,14 +839,18 @@ function renderGauges(state) {
   items.forEach((gauge, i) => {
     const card = container.children[i];
     const reading = card.querySelector(".gauge-value");
-    const value = state[gauge.key];
+    const invalid = (gauge.key === "oil_content_ppm" && state.monitor_functioning === false)
+      || (gauge.key === "rudder_angle_deg" && state.feedback_ok === false && !state.manual_mode);
+    card.dataset.invalid = String(invalid);
+    const value = invalid ? null : state[gauge.key];
     if (gauge.bool) {
       const on = gauge.isString ? value === gauge.activeVal : Boolean(value);
       const invertedFault = gauge.isFault && /(?:_ok|_functioning)$/.test(gauge.key);
-      const fault = gauge.isFault && (invertedFault ? !on : on);
+      const tripped = gauge.isString && value === "tripped";
+      const fault = tripped || gauge.isFault && (invertedFault ? !on : on);
       card.classList.toggle("alarm", Boolean(fault));
       reading.className = `gauge-value gauge-state${fault ? " alarm" : on ? " good" : ""}`;
-      reading.textContent = fault ? (isUA() ? "Несправність" : "Fault") :
+      reading.textContent = tripped ? (isUA() ? "Захист" : "Tripped") : fault ? (isUA() ? "Несправність" : "Fault") :
         on ? (isUA() ? "Активний" : "Active") : (isUA() ? "Вимкнено" : "Off");
       return;
     }
@@ -854,8 +859,8 @@ function renderGauges(state) {
     const lowerCritical = invertFallback ? gauge.alarmAt : gauge.alarmAtLow;
     const upper = invertFallback ? null : gauge.warnAt;
     const upperCritical = invertFallback ? null : gauge.alarmAt;
-    const alarm = (lowerCritical != null && value <= lowerCritical) || (upperCritical != null && value >= upperCritical);
-    const warning = !alarm && ((lower != null && value <= lower) || (upper != null && value >= upper));
+    const alarm = !invalid && ((lowerCritical != null && value <= lowerCritical) || (upperCritical != null && value >= upperCritical));
+    const warning = !invalid && !alarm && ((lower != null && value <= lower) || (upper != null && value >= upper));
     const status = alarm ? "alarm" : warning ? "warn" : "";
     card.className = `gauge-box ${status}`;
     reading.className = `gauge-value ${status}`;
@@ -877,6 +882,7 @@ const CONTROL_LABELS_UA = {
   start_boiler: "Пуск котла", stop_boiler: "Зупинити котел", secure_fuel: "Перекрити паливо",
   purge_furnace: "Продути топку", relight_burner: "Запалити пальник",
   start_standby_pump: "Пуск резервного насоса", increase_firing: "Підвищити потужність пальника",
+  start_production: "Відновити виробництво води",
   stop_production: "Зупинити виробництво води", restore_ejector: "Відновити роботу ежектора",
   check_tubes: "Перевірити трубки", increase_jw_temp: "Підвищити температуру води",
   start_compressor: "Пуск компресора", stop_compressor: "Зупинити компресор",
@@ -904,11 +910,48 @@ function controlLabelUA(control) {
 
 let controlState = "";
 
+const CONTROL_BLOCKS_UA = {
+  "Separator already running": "Сепаратор уже працює",
+  "Separator already stopped": "Сепаратор уже зупинено",
+  "Stop the separator before cleaning": "Перед очищенням зупиніть сепаратор",
+  "Boiler already running": "Котел уже працює",
+  "Boiler already stopped": "Котел уже зупинено",
+  "Compressor already running": "Компресор уже працює",
+  "Compressor already stopped": "Компресор уже зупинено",
+  "No power available. Restore power in the generator lab first": "Немає живлення. Відновіть його в лабораторії ДГ",
+  "Stop production before checking the tubes": "Перед перевіркою трубок зупиніть виробництво води",
+  "Restore ejector, tube integrity and heating before restarting": "Перед пуском відновіть ежектор, цілісність трубок і нагрівання",
+  "Light the burner before increasing firing": "Перед підвищенням потужності запаліть пальник",
+  "Close CB2 before transferring load": "Перед перенесенням навантаження замкніть CB2",
+  "Select manual steering after feedback loss": "Після втрати зворотного зв’язку перейдіть у ручний режим",
+};
+
+function controlBlock(state, action, args) {
+  const reason = state?.blocked_controls?.[action];
+  if (reason) return isUA() ? CONTROL_BLOCKS_UA[reason] || reason : reason;
+  if (S.activeLab === "cooling_system" && ["start_pump", "stop_pump", "reset_pump_trip"].includes(action)) {
+    const tripped = state?.[(args[0] === "P2" ? "p2" : "p1") + "_stage"] === "tripped";
+    if (tripped && action !== "reset_pump_trip") return isUA() ? "Спочатку скиньте захист насоса" : "Reset the pump trip first";
+    if (!tripped && action === "reset_pump_trip") return isUA() ? "Захист насоса не спрацював" : "The pump has not tripped";
+  }
+  if (S.activeLab === "diesel_generator" && state && (action === "sync_dg2" || (action === "close_breaker" && args[0] === 2))) {
+    if (!state.dg2_sync_ready) return isUA() ? "Зачекайте на оберти ДГ2" : "Wait for DG2 operating speed";
+    if (action === "close_breaker" && state.bus_live && !state.dg2_synchronized) {
+      return isUA() ? "Спочатку синхронізуйте ДГ2" : "Synchronize DG2 first";
+    }
+  }
+  return "";
+}
+
+function controlSignature(state) {
+  const proc = state?.procedure;
+  return JSON.stringify([S.activeLab, proc?.active_step, proc?.progress_pct, state?.blocked_controls,
+    state?.dg2_sync_ready, state?.dg2_synchronized, state?.bus_live, state?.p1_stage, state?.p2_stage]);
+}
+
 function refreshControls() {
   const state = S.moduleStates[S.activeLab];
-  const proc = state?.procedure;
-  const signature = JSON.stringify([S.activeLab, proc?.active_step, proc?.progress_pct, state?.dg2_sync_ready]);
-  if (signature !== controlState) renderControls();
+  if (controlSignature(state) !== controlState) renderControls();
 }
 
 function renderControls() {
@@ -922,8 +965,7 @@ function renderControls() {
   const procState = S.moduleStates[S.activeLab];
   const curState  = procState || {};
   const activeStepId = curState?.procedure?.steps?.find(s => s.active && !s.done)?.step_id || null;
-  controlState = JSON.stringify([S.activeLab, procState?.procedure?.active_step,
-    procState?.procedure?.progress_pct, curState.dg2_sync_ready]);
+  controlState = controlSignature(procState);
   const doneStepIds  = new Set((curState?.procedure?.steps || []).filter(s => s.done).map(s => s.step_id));
   function isLocked(action) {
     if (action === "log_fault_entry")  return activeStepId && activeStepId !== "LOG_FAULT";
@@ -946,10 +988,9 @@ function renderControls() {
     button.className = "ctrl-btn";
     button.dataset.action = c.action;
     button.dataset.args = JSON.stringify(args);
-    const beforeSync = S.activeLab === "diesel_generator" &&
-      (c.action === "sync_dg2" || c.action === "close_breaker" && args[0] === 2) &&
-      !curState.dg2_sync_ready;
-    button.disabled = Boolean(isLocked(c.action) || beforeSync);
+    const reason = controlBlock(procState, c.action, args);
+    button.disabled = Boolean(isLocked(c.action) || reason);
+    if (reason) button.title = reason;
     const label = document.createElement("span");
     label.className = "label";
     label.textContent = (isUA() && (c.label_ua || controlLabelUA(c))) || c.label_en || c.label || c.action;
@@ -1020,8 +1061,8 @@ function showToast(msg, type="info") {
 const WAIT_HINTS = {
   VERIFY_PPM:           "⏳ Wait — monitoring oil content. Watch PPM drop below 12 ppm.",
   STOP_DISCHARGE:       "⏳ Wait — three-way valve switching to recirculate automatically.",
-  VERIFY_STEAM:         "⏳ Wait — steam pressure rebuilding. Target: > 4.5 bar with flame ON.",
-  VERIFY_WATER_LEVEL:   "⏳ Wait — boiler drum filling. Target: water level > 35%.",
+  VERIFY_STEAM:         "Wait for steam pressure above 6 bar with the flame on.",
+  VERIFY_WATER_LEVEL:   "Check that the feed pump is running and drum level is above 40%.",
   VERIFY_PRESSURE:      "⏳ Wait — system pressure restoring. Target: tank pressure > 3.5 bar.",
   CONFIRM_FLOW:         "⏳ Wait — P2 coming up to speed. Cooling flow will register > 3 L/s.",
   CONFIRM_TEMP_FALLING: "⏳ Wait — engine temperature falling. Target: below 85 °C.",
@@ -1032,11 +1073,11 @@ const WAIT_HINTS = {
   VERIFY_VISCOSITY:     "⏳ Wait — fuel temperature adjusting. Target viscosity < 15 cSt.",
   VERIFY_FREQUENCY:     "⏳ Wait — frequency stabilising. Target: bus frequency > 49 Hz.",
   RESTORE_LOAD:         "⏳ Wait — load restoring to bus automatically.",
-  VERIFY_RUDDER:        "⏳ Wait — hydraulic pressure restoring. Rudder must respond to helm.",
+  VERIFY_RUDDER:        "Command a rudder angle and verify the actual angle follows.",
   VERIFY_TEMPS:         "⏳ Wait — FW temperature falling. Target: 32–40 °C.",
   VERIFY_SALINITY:      "⏳ Wait — salinity falling. Target: < 5 ppm.",
-  CLOSE_CB2:  "⏳ Wait for DG2 to reach sync speed before closing breaker (~80 s after start).",
-  SYNC_DG2:   "⏳ Adjust governor until frequency matches bus (49–51 Hz). Then close breaker.",
+  CLOSE_CB2:  "Check DG2 speed and synchronization status before closing CB2.",
+  SYNC_DG2:   "Wait for speed and confirm DG2 readiness. The simulator models synchronization as a permissive.",
 };
 
 // Ukrainian wait hints
@@ -1096,7 +1137,12 @@ function renderProcedure(state) {
 
   // Helper: pick UA or EN step text
   // step.ua comes from JSON lab definitions; step.description_ua comes from Python procedure export
-  const stepText = (step) => isUA() ? (step.ua || step.description_ua || step.description) : step.description;
+  const definition = S.labDefs[S.activeLab]?.scenarios?.find(item => item.id === state.scenario_id);
+  const labSteps = new Map((definition?.steps || []).map(item => [item.id, item]));
+  const stepText = step => {
+    const item = labSteps.get(step.step_id);
+    return escHtml(isUA() ? item?.ua || step.description_ua || step.description : item?.en || step.description);
+  };
 
   const isAutoStep = activeStep && (
     WAIT_HINTS[activeStep.step_id] && activeStep.step_id.startsWith("VERIFY") ||
@@ -1364,6 +1410,10 @@ function renderSchematic() {
     return;
   }
   _schematicDef = def?.schematic || null;
+  if (!Object.hasOwn(state, "power_available")) {
+    container.innerHTML = `<p class="schematic-wait">${isUA() ? "Очікування телеметрії" : "Waiting for telemetry"}</p>`;
+    return;
+  }
 
   if (typeof SCADA === "undefined") {
     container.innerHTML = '<div style="color:var(--muted);padding:12px;text-align:center">SCADA renderer not loaded</div>';
@@ -1653,6 +1703,7 @@ function clearLabView(module) {
   delete S.moduleStates[module];
   delete document.getElementById("gauges").dataset.signature;
   document.getElementById("gauges").replaceChildren();
+  renderSchematic();
   S._prevProcedureSteps = {};
   window._timelineAutoShown = false;
   renderAlarms();
@@ -1979,6 +2030,11 @@ function _positionTip(evt) {
 window._scadaClick = function(action) {
   if (!S.activeLab || !action) return;
   const [command, ...args] = Array.isArray(action) ? action : [action];
+  const reason = controlBlock(S.moduleStates[S.activeLab], command, args);
+  if (reason) {
+    showToast(reason, "warn");
+    return;
+  }
   sendCmd(S.activeLab, command, args);
   // Brief visual flash on the schematic container
   const sch = document.getElementById("schematic");

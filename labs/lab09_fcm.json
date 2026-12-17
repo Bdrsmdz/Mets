@@ -85,10 +85,10 @@
         },
         {
           "id": "VERIFY_VISCOSITY",
-          "en": "Confirm viscosity returns to 10–15 cSt range",
+          "en": "Confirm viscosity is suitable for the fuel currently in use.",
           "pts": 15,
           "critical": false,
-          "ua": "Переконатися у нормалізації в'язкості 10–15 сСт"
+          "ua": "Підтвердьте нормальну в’язкість для палива, що використовується."
         },
         {
           "id": "LOG_FAULT",

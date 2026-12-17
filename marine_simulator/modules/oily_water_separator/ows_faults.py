@@ -26,15 +26,14 @@ def _register():
         name_en="Oil Content Monitor Failure — False Clean Reading ★★",
         name_ua="Відмова монітора нафтовмісту — хибний чистий показник ★★",
         description_en=(
-            "The 15 PPM oil content monitor fails. Three-way valve stays in overboard "
-            "position despite actual PPM rising. Risk of illegal discharge."
+            "The oil content monitor fails. The overboard route is blocked. "
+            "Confirm recirculation and keep discharge isolated until the monitor is restored."
         ),
         difficulty=2,
         expected_steps=["ACK_ALARM", "IDENTIFY_FAULT", "STOP_DISCHARGE",
                         "SWITCH_RECIRC", "VERIFY_PPM", "LOG_FAULT", "NOTIFY_BRIDGE"],
         _apply_fn=lambda p: (p.inject_monitor_failure(), p.inject_disc_blockage(0.4)),
-        # FIX #28: valve stays overboard — hard fail fires immediately at PPM > 15
-        interrupt_overrides={"three_way_valve_overboard": True},
+        interrupt_overrides={"three_way_valve_overboard": False},
     )
     FAULT_SCENARIOS["ows_disc_blockage"] = FaultScenario(
         scenario_id="ows_disc_blockage",
@@ -59,7 +58,9 @@ class AssessmentRules:
     @staticmethod
     def check_auto_advance(state, procedure) -> None:
         ack_done = any(s.step_id == "ACK_ALARM" and s.done for s in procedure._steps)
-        if ack_done and state.oil_content_ppm < 12.0 and state.separator_running:
+        measurement_ok = state.monitor_functioning and state.oil_content_ppm < 12.0 and state.separator_running
+        monitor_isolated = not state.monitor_functioning and not state.three_way_valve_overboard
+        if ack_done and (measurement_ok or monitor_isolated):
             procedure.auto_mark_done("VERIFY_PPM")
         if ack_done and not state.three_way_valve_overboard:
             procedure.auto_mark_done("STOP_DISCHARGE")

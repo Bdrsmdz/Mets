@@ -86,16 +86,12 @@ class AssessmentRules:
         pump2_done   = any(s.step_id == "START_PUMP2" and s.done for s in procedure._steps)
         has_pump2    = any(s.step_id == "START_PUMP2"  for s in procedure._steps)
         pump_prereq  = pump2_done if has_pump2 else True
-        if ack_done and prereq_done and pump_prereq and 10.0 <= state.viscosity_cst <= 15.0:
+        viscosity_ok = 2.0 <= state.viscosity_cst <= 5.0 if state.on_diesel else 10.0 <= state.viscosity_cst <= 15.0
+        if ack_done and prereq_done and pump_prereq and viscosity_ok:
             procedure.auto_mark_done("VERIFY_VISCOSITY")
         if ack_done and state.heater_on:
             procedure.auto_mark_done("RESTORE_HEATING")
-        # FIX BUG-B2: Only auto-credit START_PUMP2 if this scenario includes that step
-        # (fcm_heater and fcm_viscometer don't have START_PUMP2 in expected_steps)
-        has_start_pump2 = any(s.step_id == "START_PUMP2" for s in procedure._steps)
-        if ack_done and has_start_pump2 and state.supply_pump_running:
-            procedure.auto_mark_done("START_PUMP2")
-        if ack_done and state.viscometer_ok:
+        if ack_done and state.viscometer_bypassed:
             procedure.auto_mark_done("BYPASS_VISCOMETER")
 
 
@@ -130,13 +126,17 @@ class FCMModule(BaseLabModule):
         if not available:
             self._physics.s.running              = False
             self._physics.s.supply_pump_running  = False
+            self._physics.s.standby_pump_running = False
+            self._physics.s.booster_pump_running = False
 
     def restore_heating(self):
         self._physics.s.heater_on = True
         self._procedure.mark_done("RESTORE_HEATING")
 
     def start_pump(self):
-        self._physics.s.supply_pump_running = True
+        self._physics.s.running = True
+        self._physics.s.standby_pump_running = True
+        self._physics.s.booster_pump_running = True
         self._procedure.mark_done("START_PUMP2")
 
     def bypass_viscometer(self):
@@ -145,5 +145,7 @@ class FCMModule(BaseLabModule):
         # so that (a) the FCM_VISCOMETER_FAULT alarm clears, and (b) the auto-advance
         # rule for VERIFY_VISCOSITY can fire once viscosity returns to the normal band.
         # Without this the fcm_viscometer scenario was permanently blocked.
-        self._physics.s.viscometer_ok = True
+        if self._physics.s.viscometer_ok:
+            return
+        self._physics.s.viscometer_bypassed = True
         self._procedure.mark_done("BYPASS_VISCOMETER")

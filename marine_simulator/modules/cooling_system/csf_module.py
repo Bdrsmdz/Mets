@@ -34,6 +34,7 @@ class CSFState:
     fw_temp_c:     float  = 36.0   # nominal steady-state: engine_heat balanced by SW cooling
     fw_pressure_bar: float = 2.8
     hx_condition:  float  = 1.0
+    p1_suction_blocked: bool = False
     # FIX UI-1: The following fields are required by app.js MODULE_CONFIG gauges
     # for Lab 10.  Without them every gauge rendered NaN/undefined in the UI.
     engine_temp_c:       float = 39.5   # nominal: fw_temp_c(36.0) + 3.5°C offset
@@ -66,9 +67,12 @@ class CSFPhysics:
         s = self.s
         # SW pump flow
         sw_flow = 0.0
-        for pump in (s.sw_pump_p1, s.sw_pump_p2):
+        for i, pump in enumerate((s.sw_pump_p1, s.sw_pump_p2)):
             if pump.stage == PumpStage.RUNNING:
-                sw_flow += self.NOMINAL_SW_FLOW_LS
+                pump.flow_ls = self.NOMINAL_SW_FLOW_LS * (.12 if i == 0 and s.p1_suction_blocked else 1.0)
+            else:
+                pump.flow_ls = 0.0
+            sw_flow += pump.flow_ls
 
         # FW temperature model:
         # Engine generates ~800 kW of waste heat → raises FW temp by ~8°C/min with no cooling
@@ -95,19 +99,17 @@ class CSFPhysics:
         s.cooler_ua_factor = s.hx_condition
         s.sea_chest_dp_bar = max(0.05, 0.15 * (sw_flow / max(1.0, self.NOMINAL_SW_FLOW_LS))
                                         / max(0.2, s.hx_condition))
+        if s.p1_suction_blocked:
+            s.sea_chest_dp_bar += .45
         s.cooler_dp_bar = max(0.05, 0.22 / max(0.1, s.hx_condition))
-        s.suction_pressure_bar = max(0.3, 1.8 * (sw_flow / max(1.0, self.NOMINAL_SW_FLOW_LS)))
+        s.suction_pressure_bar = 0.3 if sw_flow < self.LOW_SW_FLOW_LS else max(0.6, 2.0 - .2 * sw_flow / self.NOMINAL_SW_FLOW_LS)
 
         return self._eval_alarms()
 
     def _eval_alarms(self) -> list:
         s  = self.s
         ev = []
-        sw_flow = sum(
-            self.NOMINAL_SW_FLOW_LS
-            for p in (s.sw_pump_p1, s.sw_pump_p2)
-            if p.stage == PumpStage.RUNNING
-        )
+        sw_flow = s.sw_pump_p1.flow_ls + s.sw_pump_p2.flow_ls
 
         if sw_flow < self.LOW_SW_FLOW_LS and not s._low_sw_flow_latched:
             s._low_sw_flow_latched = True
@@ -146,6 +148,8 @@ class CSFPhysics:
         return {
             "p1_stage":            s.sw_pump_p1.stage.value,
             "p2_stage":            s.sw_pump_p2.stage.value,
+            "p1_flow_ls":          round(s.sw_pump_p1.flow_ls, 1),
+            "p2_flow_ls":          round(s.sw_pump_p2.flow_ls, 1),
             "sw_temp_in_c":        round(s.sw_temp_in_c, 1),
             "sw_temp_out_c":       round(s.sw_temp_out_c, 1),
             "fw_temp_c":           round(s.fw_temp_c, 1),
@@ -169,8 +173,7 @@ class CSFPhysics:
         self.s.hx_condition = max(0.2, 1.0 - severity)
 
     def inject_sw_shortage(self):
-        self.s.sw_pump_p1.stage = PumpStage.STOPPED
-        self.s.sw_pump_p1.flow_ls = 0.0
+        self.s.p1_suction_blocked = True
 
     def reset(self):
         self.s = CSFState()
@@ -239,7 +242,7 @@ class AssessmentRules:
     def check_auto_advance(state, procedure) -> None:
         # FIX-SCORE-2: VERIFY_TEMPS gates behind ACK — CSF starts at nominal condition.
         ack_done = any(s.step_id == "ACK_ALARM" and s.done for s in procedure._steps)
-        if ack_done and 32.0 <= state.fw_temp_c <= 42.0:
+        if ack_done and state.cooling_flow_ls >= CSFPhysics.LOW_SW_FLOW_LS and 32.0 <= state.fw_temp_c <= 40.0:
             procedure.auto_mark_done("VERIFY_TEMPS")
         # FIX BUG-9: Irrelevant-step skips must gate behind ACK.
         # Without this, CLEAN_HX auto-completes in csf_sw_shortage (hx=1.0)
@@ -275,7 +278,8 @@ class CoolingSystemModule(BaseLabModule):
     def _apply_power_state(self, available: bool):
         if not available:
             for pump in (self._physics.s.sw_pump_p1, self._physics.s.sw_pump_p2):
-                pump.stage = PumpStage.STOPPED
+                if pump.stage != PumpStage.TRIPPED:
+                    pump.stage = PumpStage.STOPPED
                 pump.flow_ls = 0.0
 
     def start_pump(self, pump_id: str = "P1"):

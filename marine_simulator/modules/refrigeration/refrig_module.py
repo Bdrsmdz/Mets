@@ -23,6 +23,11 @@ class RefrigerationModule(BaseLabModule):
                 self._procedure.trigger_hard_fail("COMPRESSOR_OVERHEAT_SCRAM")
 
     def start_compressor(self):
+        if self._physics.s.refrigerant_leak or self._physics.s.refrigerant_charge_pct < 80:
+            return
+        if self._physics.s.condenser_condition < .85 or self._physics.s.discharge_temp_c >= self._physics.HIGH_DISCHARGE_C:
+            return
+        self._physics.s.compressor_tripped = False
         self._physics.s.compressor_running = True
         self._procedure.mark_done("RESTART_COMPRESSOR")
     def stop_compressor(self):

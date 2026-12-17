@@ -80,4 +80,7 @@ class BoilerModule(BaseLabModule):
         self._procedure.mark_done("START_STANDBY_PUMP")
 
     def increase_firing(self):
+        if not self._physics.s.flame_on:
+            return
+        self._physics.s.firing_rate_pct = 100.0
         self._procedure.mark_done("INCREASE_FIRING")

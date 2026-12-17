@@ -341,6 +341,7 @@
 }
 .mets .btn-expand-sch:hover { color: #fff; border-color: #8ebcff; }
 .mets #schematic, .mets.light-theme #schematic { min-height: 0; background: #0d1820; }
+.schematic-wait { display: grid; height: 100%; place-items: center; color: #c5d4e7; }
 .mets .sim-right, .mets.light-theme .sim-right {
   min-width: 0;
   min-height: 0;

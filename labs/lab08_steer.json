@@ -87,10 +87,10 @@
         },
         {
           "id": "VERIFY_RUDDER",
-          "en": "Verify rudder responds to helm commands",
+          "en": "Command a rudder movement and check that the actual angle follows.",
           "pts": 10,
           "critical": false,
-          "ua": "Переконатися що кермо реагує на команди"
+          "ua": "Задайте зміну положення керма та перевірте його фактичний кут."
         },
         {
           "id": "LOG_FAULT",
@@ -153,10 +153,10 @@
         },
         {
           "id": "VERIFY_RUDDER",
-          "en": "Verify steering function restored",
+          "en": "Command a rudder movement and check that the actual angle follows.",
           "pts": 10,
           "critical": false,
-          "ua": "Переконатися у відновленні рульового пристрою"
+          "ua": "Задайте зміну положення керма та перевірте його фактичний кут."
         },
         {
           "id": "LOG_FAULT",
@@ -213,10 +213,10 @@
         },
         {
           "id": "VERIFY_RUDDER",
-          "en": "Verify rudder responds to manual commands",
+          "en": "Command a rudder movement and check that the actual angle follows.",
           "pts": 10,
           "critical": false,
-          "ua": "Переконатися у реакції керма"
+          "ua": "Задайте зміну положення керма та перевірте його фактичний кут."
         },
         {
           "id": "LOG_FAULT",
@@ -273,10 +273,10 @@
         },
         {
           "id": "VERIFY_RUDDER",
-          "en": "Verify rudder still responds to helm commands",
+          "en": "Command a rudder movement and check that the actual angle follows.",
           "pts": 10,
           "critical": false,
-          "ua": "Переконатися що кермо реагує на команди"
+          "ua": "Задайте зміну положення керма та перевірте його фактичний кут."
         },
         {
           "id": "LOG_FAULT",

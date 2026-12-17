@@ -1,4 +1,4 @@
-# METS 2.2 — Marine Engineering Training Simulator
+# METS 2.3 — Marine Engineering Training Simulator
 
 METS is a local, bilingual simulator for practising the operation of shipboard auxiliary machinery and responding to faults. It includes 10 laboratory modules, 31 fault scenarios, a theory exam and five practical exams.
 
@@ -36,7 +36,7 @@ python validate_project.py --strict
 python -m pytest -q
 ```
 
-The second command requires pytest. The suite uses simulated time steps for practical exam runs. The audit records what was verified and the remaining checks for classroom deployment. [Audit report](docs/HOSTILE_REVIEW.md)
+The second command requires pytest. The suite uses simulated time steps to exercise all 31 fault procedures and five practical exams. [Physics and interface verification](docs/PHYSICS_VALIDATION.md)
 
 To build the portable Windows launcher, install PyInstaller and run `./build_portable.ps1` from PowerShell. The executable and batch launcher are written to `dist/`.
 

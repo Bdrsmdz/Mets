@@ -41,6 +41,7 @@ class FCMState:
     standby_pump_running: bool  = False
     booster_pump_running: bool  = True
     viscometer_ok:        bool  = True
+    viscometer_bypassed:  bool  = False
     on_diesel:            bool  = False
     auto_switched_diesel: bool  = False
     _high_visc_latched:        bool  = False
@@ -78,7 +79,7 @@ class FCMPhysics:
         s = self.s
 
         # FIX V-3: standby pump starts after 3 s confirmation delay
-        if not s.supply_pump_running and not s.standby_pump_running:
+        if s.running and not s.supply_pump_running and not s.standby_pump_running:
             s._standby_delay_s += dt_s
             if s._standby_delay_s >= self.STANDBY_PUMP_DELAY_S:
                 s.standby_pump_running = True
@@ -128,7 +129,7 @@ class FCMPhysics:
         s.lp_pressure_bar = _smooth_step(s.lp_pressure_bar, lp_target, dt_s, self.TAU_P)
 
         if s.booster_pump_running and active_pump:
-            hp_target = (s.lp_pressure_bar + 4.0) / visc_factor
+            hp_target = (s.lp_pressure_bar + 4.0) / max(1.0, visc_factor)
         else:
             hp_target = s.lp_pressure_bar
         s.pressure_bar = _smooth_step(s.pressure_bar, hp_target, dt_s, self.TAU_P)
@@ -205,6 +206,7 @@ class FCMPhysics:
             "on_diesel":            self.s.on_diesel,
             "auto_switched_diesel": self.s.auto_switched_diesel,
             "viscometer_ok":        self.s.viscometer_ok,
+            "viscometer_bypassed":  self.s.viscometer_bypassed,
         }
 
     def inject_heater_failure(self):
@@ -215,6 +217,7 @@ class FCMPhysics:
 
     def inject_viscometer_fault(self):
         self.s.viscometer_ok = False
+        self.s.viscometer_bypassed = False
 
     def reset(self):
         self.s = FCMState()

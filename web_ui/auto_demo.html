@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>METS 2.1 - Auto Demo Walkthrough</title>
+<title>METS 2.3 - Auto Demo Walkthrough</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',system-ui,sans-serif;background:#0a1018;color:#c0d0e0;height:100vh;display:flex;flex-direction:column}
@@ -114,6 +114,7 @@ const LABS = [
       {cmd:"identify_fault", delay:3, narr_en:"Check vacuum gauge — it's rising above 100 mbar.", narr_ua:"Перевірити вакуумметр."},
       {cmd:"stop_production", delay:3, narr_en:"Stop FW production to prevent contamination.", narr_ua:"Зупинити виробництво прісної води."},
       {cmd:"restore_ejector", delay:4, narr_en:"Start the standby ejector pump.", narr_ua:"Запустити резервний ежекторний насос."},
+      {cmd:"start_production", delay:3, narr_en:"Restart fresh-water production.", narr_ua:"Відновіть виробництво прісної води."},
       {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
       {cmd:"notify_bridge", delay:2, narr_en:"Notify bridge.", narr_ua:"Повідомити."},
     ]
@@ -201,6 +202,7 @@ const LABS = [
       {cmd:"notify_bridge", delay:2, narr_en:"CRITICAL: Notify bridge FIRST — helm not responding!", narr_ua:"КРИТИЧНО: Повідомити місток — кермо не працює!"},
       {cmd:"identify_fault", delay:3, narr_en:"Pump 1 tripped. Low hydraulic pressure.", narr_ua:"Насос 1 відмовив."},
       {action:"start_pump", args:[2], delay:4, narr_en:"Start standby pump unit 2.", narr_ua:"Запустити резервний насос 2."},
+      {action:"set_rudder_order", args:[15], delay:4, narr_en:"Command a rudder movement to verify steering.", narr_ua:"Задайте зміну кута керма, щоб перевірити його реакцію."},
       {cmd:"log_fault_entry", delay:3, narr_en:"Log the fault.", narr_ua:"Записати."},
     ]
   },
@@ -398,6 +400,12 @@ async function startDemo() {
         const narrText = lang === 'en' ? act.narr_en : act.narr_ua;
         await speak(narrText, lang);
 
+        if (act.cmd === "acknowledge_alarm") {
+          await waitForState(state => state?.alarms.some(alarm => alarm.module === lab.id && alarm.status === "ACTIVE"), 130);
+        }
+        if (act.cmd === "log_fault_entry") {
+          await waitForState(state => state?.moduleStates[lab.id]?.procedure?.active_step === "LOG_FAULT", 180);
+        }
         // Send command
         if (act.action) {
           log(`CMD: ${act.action}(${JSON.stringify(act.args||[])})`, 'log-cmd');

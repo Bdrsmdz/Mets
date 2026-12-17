@@ -1,5 +1,7 @@
 # METS v1.0 — Physics Models Reference
 
+> Historical design notes. See [Physics and interface verification](PHYSICS_VALIDATION.md) for the active v2.3 models.
+
 ---
 
 ## Overview
